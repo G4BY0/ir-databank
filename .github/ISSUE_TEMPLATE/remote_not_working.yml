@@ -1,0 +1,39 @@
+name: Remote that doesn't work
+description: A device or remote that IR Databank can't learn or control
+title: "[Remote] "
+labels: ["bug"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device and remote
+      placeholder: Samsung UE43TU7000 TV, remote BN59-01315J
+    validations:
+      required: true
+  - type: dropdown
+    id: failure
+    attributes:
+      label: What fails
+      options:
+        - It never captures the signal
+        - It captures the signal, but the device ignores it
+        - A file from Flipper-IRDB doesn't work
+        - The screen says "Not supported"
+    validations:
+      required: true
+  - type: textarea
+    id: signal
+    attributes:
+      label: The signal
+      description: Paste the block from the `.ir` file (name, type, protocol or data). For a Flipper-IRDB file, its path is enough.
+      render: text
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version and board
+      placeholder: v2 (beta) on rev B
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Distance, light in the room, whether the original remote works with a phone camera (you should see the LED blink)...

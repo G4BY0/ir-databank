@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in the remote doesn't work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! English or Spanish, whichever you prefer.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. EDIT → ADD SUBPROFILE
+        2. Pick the profile and press the button on the original remote
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: Firmware version
+      description: DIAGNOSTICS shows it (v2 and later).
+      options:
+        - v1.0.0
+        - v2 (beta)
+        - Built from source (say which commit below)
+    validations:
+      required: true
+  - type: dropdown
+    id: board
+    attributes:
+      label: Board
+      options:
+        - Rev A
+        - Rev B
+        - My own wiring
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Serial log
+      description: Output of the serial monitor at 115200 baud, if you have it.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Photos of the screen or the board, the microSD contents, ideas about the cause...

@@ -34,6 +34,19 @@ Not tested on the remote yet: it builds, and the storage and the encoders pass t
 - DIAGNOSTICS shows the firmware version
 - Libraries updated to their current versions
 - Host tests for the storage and the encoders, run by CI on every pull request
+- Credits: Gabriel Guereta Tadei, Melvin Schwartzbart and Joaquín Torres, by name
+- CONTRIBUTING.md, issue forms and a pull request template
+
+### Hardware: PCB rev B
+- IR receiver routed to GPIO 15 (rev A routes it to 13 and needed a jumper)
+- 22 Ω in series with the IR LED (R4, 0805) and 1 kΩ on the 2N3904 base (R5, 1206)
+- Battery sensed from the battery itself through J4, with a 100 kΩ + 100 kΩ divider that's always on and a 100 nF filter; Q2 (BC546) and R3 removed
+- The RIGHT button's track no longer touches the switch leg tied to the other side
+- Charger status wire pads (CHRG/STDBY) removed
+- GND pour keeps its clearance from the unused switch legs, and reaches the DevKit's GND pin
+- ERC and DRC with 0 errors, 0 unconnected items and no differences between schematic and board
+- Gerbers, drill file, schematic PDF, BOM, toner-transfer PDFs and 3D renders
+- Rev A stays in `hardware/pcb`, as built
 
 ## [1.0.0] — 2023-11-23
 

@@ -10,6 +10,8 @@
 
 ESP32 · 128×64 OLED · 6 buttons · microSD · LiPo + USB-C · KiCad PCB · 3D-printed case
 
+By [Gabriel Guereta Tadei](https://github.com/G4BY0), [Melvin Schwartzbart](https://github.com/melvinsch) and [Joaquín Torres](https://github.com/joaquintorress)
+
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32-f5822a?logo=platformio&logoColor=white)](https://platformio.org/)
 [![Arduino](https://img.shields.io/badge/framework-Arduino-00979D?logo=arduino&logoColor=white)](https://github.com/espressif/arduino-esp32)
 [![KiCad](https://img.shields.io/badge/PCB-KiCad-314cb0?logo=kicad&logoColor=white)](hardware/pcb)
@@ -35,7 +37,8 @@ ESP32 · 128×64 OLED · 6 buttons · microSD · LiPo + USB-C · KiCad PCB · 3D
 - [Known issues](#known-issues)
 - [Repository layout](#repository-layout)
 - [Roadmap](#roadmap)
-- [Credits](#credits)
+- [Contributing](#contributing)
+- [Authors and credits](#authors-and-credits)
 
 ---
 
@@ -48,7 +51,7 @@ One remote for the whole room. Point any remote at it, press a button on the ori
 
 Everything lives on a **microSD card** in the same `.ir` format the Flipper Zero uses, so the bank grows as big as the card and you can fill it with the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB). It's what a Flipper Zero does with infrared, in a remote you can build yourself for a fraction of the price, and built to be a remote first.
 
-It started in 2023 as our final-year electronics project in high school (6th year, "Grupo 11"): our own firmware, a PCB we designed in KiCad and etched by hand, and a 3D-printed case. This repository is the complete project: firmware, schematic, PCB, gerbers, 3D models and documentation. [v1.0.0](https://github.com/G4BY0/ir-databank/releases/tag/v1.0.0) is the version we presented; v2 rewrites the storage in the Flipper Zero format and fixes the bugs we had left.
+It started in 2023 as our final-year electronics project in high school (6th year): our own firmware, a PCB we designed in KiCad and etched by hand, and a 3D-printed case. This repository is the complete project: firmware, schematic, PCB, gerbers, 3D models and documentation. [v1.0.0](https://github.com/G4BY0/ir-databank/releases/tag/v1.0.0) is the version we presented; v2 rewrites the storage in the Flipper Zero format and fixes the bugs we had left.
 
 <table>
   <tr>
@@ -98,7 +101,24 @@ flowchart LR
 
 ## Hardware
 
-### Bill of materials
+> [!NOTE]
+> **There are two board revisions.** The photos and the GIF show **rev A**: the board we designed and etched by hand in 2023, with the IR receiver moved to GPIO 15 with a jumper wire. **Rev B** is the same board with the fixes it needed, ready to order from a PCB fab. If you build one, use rev B. Rev A stays in the repo exactly as it was.
+
+### Rev A vs rev B
+
+| | Rev A · 2023, the one in the photos | Rev B · recommended |
+|---|---|---|
+| IR receiver | routed to GPIO 13, moved to 15 with a jumper | routed to GPIO 15 |
+| IR LED | no resistors | 22 Ω in series with the LED (R4), 1 kΩ on the transistor base (R5) |
+| Battery sense | divider on the supply input (reads the 5 V boost if it's fed from it), switched by a BC546 | 100 kΩ + 100 kΩ divider straight from the battery (J4), always on, 100 nF filter |
+| RIGHT button | its track touches the switch leg tied to the other side | rerouted |
+| Charger status wires | wire pads to GPIO 34 and 15 | removed (the firmware never read them) |
+| KiCad check | 115 DRC violations, 12 of them errors | DRC: 0 errors, 0 unconnected, matches the schematic · ERC: 0 errors |
+| Made for | etching at home | a PCB fab (or etching at home) |
+
+Same outline, holes and OLED/button/LED/receiver positions: the same case and keycaps fit both.
+
+### Bill of materials (rev B)
 
 | Qty | Part | Notes |
 |:---:|---|---|
@@ -106,11 +126,13 @@ flowchart LR
 | 1 | **128×64 I²C OLED**, SH1106 driver | 4-pin header: GND, VCC, SCL, SDA |
 | 1 | **microSD module** (SPI) | powered from 3.3 V, see the [build guide](docs/build-guide.md#microsd-module) |
 | 1 | **VS1838B** IR receiver | 38 kHz |
-| 1 | **IR LED**, 940 nm | |
+| 1 | **IR LED**, 940 nm, 5 mm | mounted lying down, pointing out of the end |
 | 1 | 2N3904 | IR LED driver |
-| 1 | BC546 / BC548 | switches the battery-sense divider |
-| 2 | 10 kΩ resistor | battery-sense divider |
-| 1 | 630 kΩ resistor (680 kΩ works) | base of the BC546 |
+| 1 | 22 Ω resistor, 0805 (R4) | in series with the IR LED (~80 mA pulses) |
+| 1 | 1 kΩ resistor, 1206 (R5) | base of the 2N3904 |
+| 2 | 100 kΩ resistor (R1, R2) | battery divider |
+| 1 | 100 nF capacitor (C1) | filter on the battery reading |
+| 1 | 2-pin header (J4) | sense wire to the battery + (before the boost) |
 | 6 | 6×6 mm tactile switch, 4.3 mm | UP, DOWN, LEFT, RIGHT, ENTER, BACK |
 | 1 | **1S LiPo** battery (3.7 V) | |
 | 1 | **USB-C LiPo charger** (TP4056) | |
@@ -118,7 +140,7 @@ flowchart LR
 | — | 2.54 mm screw terminals or pin headers, wire | J1 (SD), J2 (OLED), J3 (power) |
 | 1 | 3D-printed case + 6 keycaps | [`hardware/enclosure`](hardware/enclosure) |
 
-The exact list exported from the schematic is in [`hardware/bom.csv`](hardware/bom.csv).
+R4 and R5 are surface-mount (0805 and 1206) because they sit right next to the LED and under the edge of the DevKit; both are easy to solder by hand. Rev A has a BC546, a 630 kΩ and two 10 kΩ instead, and no R4, R5, C1 or J4. Exact lists exported from the schematics: [rev B](hardware/pcb-rev-b/bom.csv) · [rev A](hardware/bom.csv).
 
 ### Pinout
 
@@ -126,33 +148,34 @@ The exact list exported from the schematic is in [`hardware/bom.csv`](hardware/b
 |---|:---:|---|
 | OLED SDA / SCL | 21 / 22 | I²C, address `0x3C` |
 | microSD CS · SCK · MISO · MOSI | 5 · 18 · 19 · 23 | VSPI |
-| IR receiver | 15 | **13 on the PCB**: ours got damaged and we moved it to 15 with a jumper |
+| IR receiver | 15 | rev A routes it to 13 (ours got damaged and we added a jumper to 15) |
 | IR LED (2N3904 base) | 4 | |
 | UP · DOWN · LEFT · RIGHT | 26 · 14 · 32 · 27 | to GND, internal pull-ups |
 | ENTER · BACK | 25 · 33 | to GND, internal pull-ups |
 | Battery sense (ADC) | 35 | divider ÷2 |
-| Battery-sense enable | 2 | drives the BC546 |
-| Charger status | 34 | |
+| Battery-sense enable | 2 | rev A only (drives the BC546); unused in rev B |
+| Charger status | 34 | rev A only |
 
 ### PCB
 
 <div align="center">
-<img src="docs/img/pcb-top.png" alt="PCB, top side render" width="49%">
-<img src="docs/img/pcb-bottom.png" alt="PCB, bottom side render" width="49%">
+<img src="docs/img/pcb-rev-b-top.png" alt="Rev B PCB, top side render" width="49%">
+<img src="docs/img/pcb-rev-b-bottom.png" alt="Rev B PCB, bottom side render" width="49%">
 </div>
 
-Two-layer board, **125.2 × 41.2 mm**. The OLED and the buttons go on the front; the ESP32 DevKit, the microSD module, the receiver and the IR LED go on the back. Everything is in [`hardware/pcb`](hardware/pcb):
+Two-layer board, **125.2 × 41.2 mm**. The OLED and the buttons go on the front; the ESP32 DevKit, the microSD module, the receiver and the IR LED go on the back.
 
 | File | What it is |
 |---|---|
-| `controlRemoto.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | KiCad project (made in KiCad 7, opens in 8, 9 and 10) |
-| `schematic.pdf` | the schematic, ready to read |
-| `fabrication/ir-databank-gerbers.zip` | gerbers + drill file, ready for JLCPCB, PCBWay & co. |
-| `toner-transfer/*.pdf` | copper layers 1:1, normal and mirrored, for etching at home like we did |
-| `modelos/` | custom footprints, ESP32 symbol and STEP models for the 3D view |
+| [`hardware/pcb-rev-b/`](hardware/pcb-rev-b) | **rev B** KiCad project (KiCad 10) |
+| `…/schematic.pdf` | the schematic, ready to read |
+| `…/fabrication/ir-databank-rev-b-gerbers.zip` | gerbers + drill file, ready for JLCPCB, PCBWay & co. |
+| `…/toner-transfer/*.pdf` | copper layers 1:1, normal and mirrored, for etching at home |
+| [`hardware/pcb/`](hardware/pcb) | **rev A**, as we built it (KiCad 7, opens in 8 to 10), with the same set of files |
+| `hardware/pcb/modelos/` | custom footprints, ESP32 symbol and STEP models for the 3D view (used by both) |
 
 > [!NOTE]
-> This is the board exactly as we built it. KiCad's DRC flags it (mostly silkscreen over copper, plus a few clearance warnings next to the switch pads): fine for a hand-made board, but read the [build guide](docs/build-guide.md#pcb) before ordering it from a fab.
+> Rev B passes KiCad's checks with 0 errors. What's left are warnings: silkscreen lines over pads (the gerbers are exported with the silkscreen clipped by the solder mask, as fabs do anyway) and footprints that differ from the copies in KiCad 10's library. **Rev B hasn't been fabricated yet.**
 
 ### Case
 
@@ -241,9 +264,11 @@ The files are plain text, the same format as the Flipper Zero, so you can open t
 
 - Profiles saved by v1.0 (`.db` files in the root of the card) aren't read by v2: learn them again, or find them in Flipper-IRDB.
 - The VS1838B can't measure the carrier frequency, so learned signals are saved at 38 kHz (what almost every remote uses).
-- The battery reading depends on the wiring: see the [build guide](docs/build-guide.md#known-hardware-issues).
+- On rev A, the battery reading depends on how it was wired: see [rev A issues](docs/build-guide.md#rev-a-issues-fixed-in-rev-b). Rev B measures the battery directly.
 
 Fixed in v2 (they were in v1.0): adding a sub-profile wiped the others, DELETE SUBPROFILE did nothing, signals of unknown protocols didn't survive a reboot, the battery always read 100 %, pressing UP on *ADD PROFILE* crashed the remote, menu text overlapped, the page counter showed things like `2/1`, and *Free storage* showed digits instead of megabytes. Details in the [changelog](CHANGELOG.md).
+
+The hardware issues of rev A are fixed in [rev B](#rev-a-vs-rev-b).
 
 ## Repository layout
 
@@ -255,9 +280,10 @@ ir-databank/
 │   ├── lib/QRCode            QR generator (renamed copy, avoids a clash with ESP-IDF)
 │   └── test/host             PC tests with a fake SD card and IR library
 ├── hardware/
-│   ├── pcb/                  KiCad project, schematic PDF, gerbers, toner-transfer PDFs
+│   ├── pcb-rev-b/            rev B: KiCad project, schematic PDF, gerbers, toner-transfer PDFs, BOM
+│   ├── pcb/                  rev A (2023, as built): the same set of files
 │   ├── enclosure/            case.stl, keycaps.stl
-│   └── bom.csv
+│   └── bom.csv               rev A bill of materials
 └── docs/
     ├── build-guide.md        building the hardware
     ├── user-guide.md         using the remote
@@ -270,18 +296,24 @@ ir-databank/
 - [x] **v2 firmware:** Flipper Zero `.ir` files, Flipper-IRDB support, storage bugs and battery reading fixed
 - [x] Use [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard), the library that grew out of this project's keyboard
 - [ ] Test v2 on the remote and release v2.0.0
+- [x] **PCB rev B:** fab-ready, receiver on GPIO 15, resistors for the IR LED, battery sensed from the battery itself
+- [ ] Order rev B from a fab and build one
 - [ ] Universal "TV off" mode: fire every power code in a folder, one after another
-- [ ] **PCB rev B:** fab-ready, receiver on a safe pin, resistors for the IR LED, battery sensing before the boost converter, microSD socket on board
+- [ ] microSD socket on the board instead of the module
 - [ ] More range: 2–3 IR LEDs driven by a MOSFET
 - [ ] Flash from the browser (ESP Web Tools)
 
-## Credits
+## Contributing
 
-**Grupo 11 · 2023**
+Bugs, ideas, remotes that don't work, improvements to the board or the case: all welcome. [Open an issue](https://github.com/G4BY0/ir-databank/issues/new/choose) (there are forms for bugs, feature ideas and remotes) or send a pull request. How to build, test and propose changes is in [CONTRIBUTING.md](CONTRIBUTING.md). English or Spanish, whichever you prefer.
 
-- Gabriel Guereta Tadei · [@G4BY0](https://github.com/G4BY0)
-- Melvin Schwartzbart · [@melvinsch](https://github.com/melvinsch)
-- Joaquín Torres · [@joaquintorress](https://github.com/joaquintorress)
+## Authors and credits
+
+We designed and built it together in 2023, in our last year of high school:
+
+- **Gabriel Guereta Tadei** · [@G4BY0](https://github.com/G4BY0)
+- **Melvin Schwartzbart** · [@melvinsch](https://github.com/melvinsch)
+- **Joaquín Torres** · [@joaquintorress](https://github.com/joaquintorress)
 
 Built on [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266), [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library) and [SH110X](https://github.com/adafruit/Adafruit_SH110x), [QRCode](https://github.com/ricmoo/QRCode) by Richard Moore, [IniFile](https://github.com/stevemarple/IniFile), [NTPClient](https://github.com/arduino-libraries/NTPClient) and [ESP32Time](https://github.com/fbiego/ESP32Time). The on-screen keyboard started from [Mebowfen's](https://github.com/mebowfen/mebowfen_arduino_creations) OLED keyboard. Each library keeps its own license.
 
@@ -289,6 +321,6 @@ Built on [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266), [Ad
 
 <div align="center">
 
-Made in Argentina by **Grupo 11** · [MIT](LICENSE) license
+Made in Argentina by Gabriel, Melvin and Joaquín · [MIT](LICENSE) license
 
 </div>
