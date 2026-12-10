@@ -64,7 +64,7 @@ jobs:
         with:
           files: |
             dist/*.bin
-            hardware/pcb/fabrication/ir-databank-gerbers.zip
-            hardware/pcb/schematic.pdf
+            hardware/pcb-rev-b/fabrication/ir-databank-rev-b-gerbers.zip
+            hardware/pcb-rev-b/schematic.pdf
             hardware/enclosure/*.stl
           generate_release_notes: true
