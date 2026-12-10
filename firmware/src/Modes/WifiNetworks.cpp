@@ -22,12 +22,12 @@ void MODE::wifiNetworks(void){
     const char*&& selected_network = cursor.getSelectedOption();
 
   
-    WritterV2 writter(&display);
-    Serial.print(F("Write The Password of the SSID selected: "));
-    const char* password = writter.stringFinished(); 
-    Serial.println(password);
+    if( selected_network == nullptr ) return; // BACK
 
-    WiFi.begin(selected_network, password);
+    Serial.println(F("Write the password of the selected network"));
+    const std::string password = TextInput::ask(63);
+
+    WiFi.begin(selected_network, password.c_str());
 
     if( WiFi.status() == WL_NO_SSID_AVAIL){
       Serial.println(F("La SSID ofrecida, no esta disponible."));

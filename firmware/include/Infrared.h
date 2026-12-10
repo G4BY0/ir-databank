@@ -1,83 +1,38 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2023 Grupo 11: Gabriel Guereta Tadei, Melvin Schwartzbart, Joaquin Torres
+// Copyright (c) 2023-2026 Grupo 11: Gabriel Guereta Tadei, Melvin Schwartzbart, Joaquin Torres
 /***********************************************
- * * * * * * * * * * * * * * * * * * * * * * * *
  * \file
- * Manejo de las señales infrarrojas 
- * 
- * * * * * * * * * * * * * * * * * * * * * * * *
-***********************************************/
+ * Infrared: capture with the VS1838B receiver and send with the IR LED (IRremoteESP8266).
+ ***********************************************/
 #ifndef INFRARED_H
 #define INFRARED_H
 
 #include <Arduino.h>
-#include <cstdint>
-#include <memory>
-#include <algorithm>
-#include "PIN.h"
-#include <IRsend.h>
-#include <IRrecv.h>
-#include <IRremoteESP8266.h> // Tambien tiene soporte para placas espressif32!
-#include <IRutils.h>
+#include <string>
 
-#include "PIN.h"
+#include "Storage/IrFile.h"
 
-// The GPIO an IR detector/demodulator is connected to. Recommended: 14 (D5)
-// Note: GPIO 16 won't work on the ESP8266 as it does not have interrupts.
-// Note: GPIO 14 won't work on the ESP32-C3 as it causes the board to reboot.
-constexpr uint16_t kRecvPin = PIN::InfraredReceiver::DATA;
-// GPIO to use to control the IR LED circuit. Recommended: 4 (D2).
-constexpr uint16_t kIrLedPin = PIN::InfraredTransmitter::DATA;
-// The Serial connection baud rate.
-// NOTE: Make sure you set your Serial Monitor to the same speed.
-constexpr uint32_t kBaudRate = 115200;
-// As this program is a special purpose capture/resender, let's use a larger
-// than expected buffer so we can handle very large IR messages.
-// i.e. Up to 512 bits.
-constexpr uint16_t kCaptureBufferSize = 1024U;
-// kTimeout is the Nr. of milli-Seconds of no-more-data before we consider a
-// message ended.
-constexpr uint8_t kTimeout = 50U;  // Milli-Seconds
-// kFrequency is the modulation frequency all messages will be replayed at.
-constexpr uint16_t kFrequency = 38000U;  // in Hz. e.g. 38kHz.
-
-// Storage for the recorded code
-// Estructura de almacenamiento de datos del infrarrojo
-struct storedIRDataStruct {
-  decode_results results;
-  char nameSubProfile[30] = {'\0'}; // Nombre del subperfil + Inicializacion
-};
-
-/*! @brief Inicializacion de infrarrojos
-    @note Arduino por defecto establece como entrada los pines digitales*/
+/*! \brief Starts the IR LED output. Call once at boot. */
 void infraredBegin(void);
 
-/*! @brief Inicia el proceso para recibir señales infrarrojas
-    @note Crea una estructura que almacena cadena binaria (guardada en hexadecimal), numero de bits, etc  
-*/
+/*! \brief Starts listening for a signal. */
 void Receive_start(void);
 
-/*! @brief Checkea si es correcta la cadena binaria recibida
-    @note Compara con la escructura del objeto IrReceiver.decodedIRData
-    @returns Si pasa las pruebas retorna EXIT_SUCCESS, sino EXIT_FAILURE.
-*/
+/*! \brief Checks whether a signal has been captured since Receive_start().
+    \returns true when there's a complete capture */
 bool Receive_check(void);
 
-/*! @brief Checkea si es correcta la cadena binaria recibida
-    @note Compara con la escructura del objeto IrReceiver.decodedIRData
-*/
+/*! \brief Stops listening. */
 void Receive_stop(void);
 
-/*! @brief Envia señal infrarroja
-    @param aIRDataToSend recibe estructura con la data de la señal
-    @note usara la estructura recibida referencia para el envio de la informacion
-*/
-void sendCode(std::shared_ptr<storedIRDataStruct> IRData);
+/*! \brief Turns the last capture into a raw signal (timings in microseconds), which replays any
+           remote, known protocol or not.
+    \param info gets what IRremoteESP8266 recognized, e.g. "NEC 0x20DF10EF, 32 bits"
+    \returns false if there's no usable capture */
+bool capturedSignal(IrFile::Signal& out, std::string& info);
 
-/*! @brief Hace una copia de datos del infrarrojo usando lo que tiene guardado la instancia IrReceiver
-    @returns Retorna puntero inteligente de accesso unico del objeto de la informacion recibida
-    @note Retorna la copia de datos
-*/
-std::shared_ptr<storedIRDataStruct> storeCode( const char* subprofileName );
+/*! \brief Sends a signal read from a .ir file.
+    \returns false if it uses a protocol this firmware can't send */
+bool sendSignal(const IrFile::Signal& signal);
 
-#endif //Infrared_h
+#endif  // INFRARED_H

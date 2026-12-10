@@ -13,7 +13,7 @@ Cursor::Cursor(const std::vector<std::string>& menuOptions, Adafruit_SH1106G& di
 const uint8_t MAX_LINE_OPTIONS_OUTPUT,const uint16_t _x ,const uint16_t _y) 
 : options(menuOptions), __display(display) ,currentIndex(inicialOption) ,MAX_LINE_OPTIONS_OUTPUT(MAX_LINE_OPTIONS_OUTPUT) ,_x(_x) ,_y(_y){
 
-  totalPages = (options.size() - 1U) / MAX_LINE_OPTIONS_OUTPUT + 1U; // calcular el número total de páginas
+  totalPages = options.empty() ? 1U : (options.size() - 1U) / MAX_LINE_OPTIONS_OUTPUT + 1U; // calcular el número total de páginas
   
 }
 
@@ -22,6 +22,8 @@ Cursor::Cursor(const std::vector<String>& menuOptions, Adafruit_SH1106G& display
 
   for(auto it = menuOptions.begin() ; it < menuOptions.end() ; it++)
   options.push_back(std::string(it->c_str()));
+
+  totalPages = options.empty() ? 1U : (options.size() - 1U) / MAX_LINE_OPTIONS_OUTPUT + 1U;
   
 }
 
@@ -31,30 +33,29 @@ size_t Cursor::getNumberOfOptions() const {
 
 void Cursor::showCurrentPage() {
   xSemaphoreTake( semaphoreDisplay , portMAX_DELAY ); // Bloquear el semáforo
+
+  // Clear the list area (below the status bar) instead of redrawing the old text in black:
+  // that left garbage behind when the old and new text didn't match exactly
+  __display.fillRect(0, _y, SCREEN_WIDTH, SCREEN_HEIGHT - _y, SH110X_BLACK);
   __display.setTextColor(SH110X_WHITE);
+
   uint16_t it_algebra = 0U;
   for(auto it_str = options.begin() + currentPage * MAX_LINE_OPTIONS_OUTPUT ; it_str < options.end() &&  it_algebra < MAX_LINE_OPTIONS_OUTPUT; it_str++,it_algebra++ ){
     __display.setCursor(_x, _y + it_algebra * 10 );
     if(currentIndex == std::distance(options.begin() , it_str))
       __display.print(CURSOR_SYMBOL);
-    if(CutString){
-    __display.print([&it_str](void)->std::string{
-      if( it_str->size() > 13U){
-        std::string string_result = it_str->substr(0U,12U);
-        string_result.append("...");
-        return string_result;
-      }
-      return *it_str;
-    }().c_str());
+    if(CutString && it_str->size() > 13U){
+      std::string string_result = it_str->substr(0U,12U);
+      string_result.append("...");
+      __display.print(string_result.c_str());
     } else __display.print(it_str->c_str());
-    
-    
   }
 
-  __display.setCursor( 100 , 56 );
-  __display.printf("%2u/%2u" ,currentPage+1U, ceil(options.size() / MAX_LINE_OPTIONS_OUTPUT) );
+  char page[12];
+  snprintf(page, sizeof(page), "%u/%u", currentPage + 1U, totalPages);
+  __display.setCursor( SCREEN_WIDTH - strlen(page) * 6U , 56 );
+  __display.print(page);
 
-  __display.flush(); // Flush antes de liberar el mutex
   __display.display();
   xSemaphoreGive( semaphoreDisplay ); // Desbloquear el semáforo
 
@@ -62,31 +63,7 @@ void Cursor::showCurrentPage() {
 
 void Cursor::clearPage(void){
   xSemaphoreTake( semaphoreDisplay , portMAX_DELAY ); // Bloquear el semáforo
-  __display.setTextColor(SH110X_BLACK);
-
-  uint16_t it_algebra = 0U;
-  for(auto it_str = options.begin() + currentPage * MAX_LINE_OPTIONS_OUTPUT ; it_str < options.end() &&  it_algebra < MAX_LINE_OPTIONS_OUTPUT; it_str++,it_algebra++ ){
-    __display.setCursor(_x, _y + it_algebra * 10 );
-    if(CutString){
-    if(currentIndex == std::distance(options.begin() , it_str))
-      __display.print(CURSOR_SYMBOL);
-    __display.print([&it_str](void)->std::string{
-      if( it_str->size() > 13U){
-        std::string string_result = it_str->substr(0U,12U);
-        string_result.append("...");
-        return string_result;
-      }
-      return *it_str;
-    }().c_str());
-    } else __display.print(it_str->c_str());
-    
-  }
-
-  __display.setCursor( 100 , 56 );
-  __display.printf("%2u/%2u" ,currentPage , ceil(options.size() / MAX_LINE_OPTIONS_OUTPUT) );
- 
-  __display.setTextColor(SH110X_WHITE);
-  __display.flush(); // Flush antes de liberar el mutex
+  __display.fillRect(0, _y, SCREEN_WIDTH, SCREEN_HEIGHT - _y, SH110X_BLACK);
   __display.display();
   xSemaphoreGive( semaphoreDisplay ); // Desbloquear el semáforo
 }

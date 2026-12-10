@@ -11,6 +11,14 @@ permissions:
   contents: write
 
 jobs:
+  host-tests:
+    name: Host tests (storage + IR encoders)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run
+        run: bash firmware/test/host/run.sh
+
   firmware:
     name: Firmware (nodemcu-32s)
     runs-on: ubuntu-latest

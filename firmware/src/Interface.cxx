@@ -79,25 +79,118 @@ uint8_t Interface::hub(void){
   return selected;
 }
 
-void Interface::profiles(void){
-  
-  //Recibo Vector de Strings con el nombre de cada perfil cada uno (Ignorando el archivo reservado "Transfer.db")
-  auto profiles_ptr = Profiles::getProfiles();
+namespace {
 
-  if ( profiles_ptr.empty() == true) {
-    Interface::EmergencyCalls::nonProfiles();
-    return; // El puntero es nulo, salir de la función
+bool anyButton(void){
+  return buttonState(PIN::Buttons::BACK)  || buttonState(PIN::Buttons::UP)    ||
+         buttonState(PIN::Buttons::DOWN)  || buttonState(PIN::Buttons::LEFT)  ||
+         buttonState(PIN::Buttons::RIGHT) || buttonState(PIN::Buttons::ENTER);
+}
+
+int16_t centered(const char* text){
+  const int16_t free_px = static_cast<int16_t>(SCREEN_WIDTH) - static_cast<int16_t>(strlen(text) * 6U);
+  return free_px > 0 ? free_px / 2 : 0;
+}
+
+// Two centered lines; waits for any button
+void notice(const char* line1, const char* line2 = ""){
+  xSemaphoreTake( semaphoreDisplay , portMAX_DELAY );
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SH110X_WHITE);
+  display.setCursor(centered(line1), 16);
+  display.print(line1);
+  display.setCursor(centered(line2), 28);
+  display.print(line2);
+  display.setCursor(16, 50);
+  display.print(F("Press any button"));
+  display.display();
+  xSemaphoreGive( semaphoreDisplay );
+
+  while( anyButton()) delay(10);   // let go of the key that brought us here
+  while(!anyButton()) delay(10);
+  delay(DEBOUNCE_TIME);
+}
+
+// One centered line that stays while something runs
+void status(const char* line){
+  xSemaphoreTake( semaphoreDisplay , portMAX_DELAY );
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SH110X_WHITE);
+  display.setCursor(centered(line), 28);
+  display.print(line);
+  display.display();
+  xSemaphoreGive( semaphoreDisplay );
+}
+
+// Defaults to "Cancel", so a quick double ENTER can't delete anything
+bool confirmDelete(void){
+  std::vector<std::string> options = { "Cancel" , "Delete" };
+  Cursor cursor( options , display );
+  return cursor.getSelectedOption_number() == 1;
+}
+
+std::string trim(const std::string& text){
+  const size_t first = text.find_first_not_of(' ');
+  if(first == std::string::npos) return std::string();
+  return text.substr(first, text.find_last_not_of(' ') - first + 1);
+}
+
+// FAT file names can't have these characters
+std::string fileSafe(std::string name){
+  for(char& c : name) if(strchr("\\/:*?\"<>|", c) != nullptr) c = '_';
+  return trim(name);
+}
+
+std::string parentOf(const std::string& folder){
+  const size_t slash = folder.find_last_of('/');
+  if(slash == std::string::npos || slash == 0 || folder == IrFile::kRoot) return IrFile::kRoot;
+  return folder.substr(0, slash);
+}
+
+// Walks the folders under /infrared and lets the user pick a profile (.ir file).
+// `folder` is where it starts, and it's updated so the caller can come back to the same place.
+// Returns the profile's path, or "" if the user backed out of the top folder.
+std::string pickProfile(std::string& folder){
+  while(true){
+    const auto entries = IrFile::list(folder);
+    if(entries.empty()){
+      if(folder == IrFile::kRoot){
+        Interface::EmergencyCalls::nonProfiles();
+        return std::string();
+      }
+      notice("Empty folder");
+      folder = parentOf(folder);
+      continue;
+    }
+
+    std::vector<std::string> labels;
+    labels.reserve(entries.size());
+    for(const auto& entry : entries) labels.push_back(entry.isFolder ? entry.name + "/" : entry.name);
+
+    Cursor cursor( labels , display );
+    const int32_t selected = cursor.getSelectedOption_number();
+    if(selected < 0){                       // BACK: one folder up, or out
+      if(folder == IrFile::kRoot) return std::string();
+      folder = parentOf(folder);
+      continue;
+    }
+    const auto& entry = entries[selected];
+    if(entry.isFolder) folder += "/" + entry.name;
+    else return IrFile::profilePath(folder, entry.name);
   }
+}
 
-  Cursor cursor( profiles_ptr , display );
-  const char* profile_selected = cursor.getSelectedOption();
-  
-  //Si el usuario no selecciono ninguna o hubo algun problema
-  if(profile_selected == nullptr) return;
+}  // namespace
 
-  //Muestro los subperfiles del perfil seleccionado por el usuario
-  Interface::subProfiles( profile_selected );
-
+void Interface::profiles(void){
+  std::string folder = IrFile::kRoot;
+  while(true){
+    const std::string path = pickProfile(folder);
+    if(path.empty()) return;
+    Interface::subProfiles(path);   // BACK from the buttons returns to the same folder
+  }
 }
 
 void Interface::edit(void){
@@ -111,15 +204,13 @@ void Interface::edit(void){
 
   Cursor cursor( edit_options , display );
   cursor.CutString = false;
-  int edit_option_selected = cursor.getSelectedOption_number();
 
-  switch (edit_option_selected) {
-  default:
-  case -1: return; //Si el usuario no selecciono ninguna o hubo algun problema
+  switch ( cursor.getSelectedOption_number() ) {
   case 0: Interface::addProfile();        break; // Crear perfil
   case 1: Interface::deleteProfile();     break; // Eliminar perfil
   case 2: Interface::addSubProfile();     break; // Agregar subperfil
   case 3: Interface::deleteSubProfile();  break; // Eliminar subperfil
+  default: return;                               // BACK
   }
 
 }
@@ -128,157 +219,100 @@ void Interface::addProfile(void){
 
   UI.show = false; //UI desactivado
 
-  //Inicializo un Writter para recibir del usuario el nombre del nuevo perfil
-  WritterV2 writter( &display );
+  const std::string name = fileSafe( TextInput::ask() );
+  if( name.empty() ) return; // cancelled
 
-  std::string profileName = writter.stringFinished();
-  
-  //En caso de cualquier problema incluyendo si el usuario cancelo la creacion de un nuevo perfil
-  if( profileName.empty() ) return; //Failure, el usuario habia cancelado la escritura del nombre 
-
-  //Creo el perfil en el almacenamiento con el nombre dado Y pregunto si no se cumplió correctamente...
-  if(! Profiles::createProfile(profileName.c_str()) ) {
+  // New profiles go in the top folder; it fails if one with that name already exists
+  if( !IrFile::createProfile( IrFile::profilePath(IrFile::kRoot, name) ) )
     Interface::EmergencyCalls::noProfileCreated();
-    return;
-  }
 
 }
 
 void Interface::deleteProfile(void){
 
-  //Recibo del almacenamiento un vector de strings de los nombres de los perfiles
-  auto names = Profiles::getProfiles();
-  
-  //Si recibo el vector vacio, hubo un problema
-  if (names.empty()) {
-    Interface::EmergencyCalls::nonProfiles();
-    return; // El puntero es nulo, salir de la función
-  }
+  std::string folder = IrFile::kRoot;
+  const std::string path = pickProfile(folder);
+  if( path.empty() ) return;
+  if( !confirmDelete() ) return;
 
-  //Inicializo un Cursor para recibir del usuario el perfil seleccionado
-  Cursor cursor(names,display);
-  const char* selected = cursor.getSelectedOption();
-
-  if(selected == nullptr) return;
-
-  //Pido al almacenamiento eliminar el perfil dado
-  Profiles::deleteProfile(selected);
+  if( !IrFile::deleteProfile(path) )
+    Interface::EmergencyCalls::noProfileDeleted();
 
 }
 
-void Interface::subProfiles(const char *profileName_){
+void Interface::subProfiles(const std::string& path){
 
-  // Pido del almacenamiento los nombres de los subperfiles del perfil dado
-  auto subprofiles = SubProfiles::getSubProfiles(profileName_); 
-
-  if(subprofiles.empty()){
+  const auto names = IrFile::signalNames(path);
+  if( names.empty() ){
     Interface::EmergencyCalls::nonSubProfiles();
-    ESP.restart();
+    return;
   }
 
-  // Inicializo Un cursor para pedir al usuario que subperfil desea seleccionar
-  Cursor cursor( subprofiles ,display ); 
+  // The list stays open: ENTER sends again (volume +, +, +...), BACK leaves
+  Cursor cursor( names , display );
+  for(const char* selected = cursor.getSelectedOption() ; selected != nullptr ; selected = cursor.getSelectedOption()){
 
-  for(const char* subprofile_selected = cursor.getSelectedOption() ; subprofile_selected != nullptr ; subprofile_selected = cursor.getSelectedOption()){
-  
-    if(strcmp(subprofile_selected, "") == 0) return; // Si no se selecciono ninguno...
-
-    // Informacion a enviar a la salida
-    auto IRToSend = SubProfiles::returnSubProfile( profileName_ , subprofile_selected ); //Pido del almacenamiento la informacion de la señal a transmitir del subperfil dado
-    if( IRToSend == nullptr ){ // Si no se encuentra almacenada o hubo un error inesperado...
-      Serial.println(F("The IR Signal can´t be send because has been received wrong IRDATA"));
-      return;
+    IrFile::Signal signal;
+    if( !IrFile::load(path, selected, signal) ){
+      notice("Can't read", "that signal");
+      continue;
     }
+    if( !sendSignal(signal) )
+      notice("Not supported:", signal.protocol.c_str());
 
-    sendCode(IRToSend); //Envio la señal a la salida con la informacion dada
   }
 
 }
 
-void Interface::addSubProfile(std::string profileSelected){
+void Interface::addSubProfile(std::string path){
 
-  if(profileSelected.empty()){
-
-    auto namesProfile = Profiles::getProfiles(); // Recibo del almacenamiento todos los nombres de los perfiles
-
-    //Si no llegara a recibir ningun nombre de ningun perfil o si hubo un error inesperado...
-    if ( namesProfile.empty() ) {
-      Interface::EmergencyCalls::nonProfiles();
-      return; 
-    }
-
-    //Inicializo un cursor para preguntar en que perfil desea almacenar el nuevo subperfil
-    Cursor cursor(namesProfile,display);
-    const char* buffer = cursor.getSelectedOption();
-
-    if(buffer == nullptr) return;
-    profileSelected = buffer;
-
+  if( path.empty() ){
+    std::string folder = IrFile::kRoot;
+    path = pickProfile(folder);
+    if( path.empty() ) return;
   }
 
-  //Pido la informacion a la entrada
-  if(!waitingForIR()) return; //Failure, Retorna que el usuario canceló la recepcion de la señal.
+  if( !waitingForIR() ) return; // cancelled
+
+  IrFile::Signal signal;
+  std::string info;
+  if( !capturedSignal(signal, info) ){
+    Interface::EmergencyCalls::noSubProfileCreated();
+    return;
+  }
 
   UI.show = false; //UI desactivado
+  signal.name = trim( TextInput::ask() );
+  if( signal.name.empty() ) return; // cancelled
 
-  //Inicializo un Writter para pedirle al usuario el nombre del nuevo subperfil
-  WritterV2 writter(&display);
-  std::string subProfileName = writter.stringFinished();
-
-  if(subProfileName.empty()) return;
-
-  // Bloquear el semáforo
-  xSemaphoreTake( semaphoreDisplay , portMAX_DELAY );
-
-  Serial.println(F("Storing... Please wait time."));
-  display.setCursor( 20 , 20 );
-  display.println(F("Storing..."));
-  display.setCursor( 10 , 50 );
-  display.print(F("Please wait time"));
-  display.setCursor( 0 , 0 );
-
-  // Desbloquear el semáforo
-  xSemaphoreGive( semaphoreDisplay );
-
-  //Creo en el almacenamiento el nuevo subperfil en el perfil junto a la informacion
-  SubProfiles::createSubProfile(  subProfileName.c_str() , profileSelected.c_str() ); 
+  status("Storing...");
+  if( !IrFile::append(path, signal, "learned: " + info) )
+    Interface::EmergencyCalls::noSubProfileCreated();
 
 }
 
-void Interface::deleteSubProfile(std::string profileSelected){
+void Interface::deleteSubProfile(std::string path){
 
-  //Si no recibo ningun nombre...
-  if(profileSelected.empty()){
-
-    //Recibo del almacenamiento el nombre de los perfiles
-    auto namesProfiles = Profiles::getProfiles();
-
-    if ( namesProfiles.empty() == true ) { //Si no recibo ningun nombre...
-      Interface::EmergencyCalls::nonProfiles();
-      return; // El puntero es nulo, salir de la función
-    }
-
-    //Inicializo un cursor para pedirle al usuario que perfil desea
-    Cursor cursor( namesProfiles , display );
-    const char* buffer = cursor.getSelectedOption();
-    if(buffer == nullptr)
-      return;
-    profileSelected = buffer;
-
+  if( path.empty() ){
+    std::string folder = IrFile::kRoot;
+    path = pickProfile(folder);
+    if( path.empty() ) return;
   }
 
-  //Recido del almacenamiento el nombre de los subperfiles del perfil dado
-  auto namesSubProfiles = SubProfiles::getSubProfiles(profileSelected.c_str());
-  
-  //Inicializo un cursor para pedirle al usuario que SUbperfil desea
-  Cursor cursor2( namesSubProfiles , display ); 
-  std::string selectedSubProfile = cursor2.getSelectedOption();
+  const auto names = IrFile::signalNames(path);
+  if( names.empty() ){
+    Interface::EmergencyCalls::nonSubProfiles();
+    return;
+  }
 
-  //Si no recibo ningun Subperfil...
-  if(selectedSubProfile.empty()) return; //Failure, el usuario cancelo la seleccion de subperfiles
+  Cursor cursor( names , display );
+  const char* selected = cursor.getSelectedOption();
+  if( selected == nullptr ) return;
+  const std::string name = selected;
 
-  //Elimino el subperfil dado del subperfil dado
-  SubProfiles::deleteSubProfile(profileSelected.c_str(), selectedSubProfile.c_str());
+  if( !confirmDelete() ) return;
+  if( !IrFile::remove(path, name) )
+    Interface::EmergencyCalls::noSubProfileDeleted();
 
 }
 
@@ -346,7 +380,7 @@ void Interface::battery(void){
     0x40, 0x40, 0x40, 0x40, 0x40, 0x7F, 0x00, 0x00, 
   };
 
-  const uint8_t && battery_percent = map( analogRead(PIN::Energy::BATTERY) , 0 , 4095 , 0 , 100 );
+  const uint8_t battery_percent = batteryPercent();
 
   uint8_t tiles[sizeof(batteryTile)];
 

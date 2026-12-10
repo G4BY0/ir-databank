@@ -34,12 +34,12 @@ void MODE::showDiagnostics(void){
     display.printf( "Bluetooth: %s\n" ,__bluetooth  ? "ON" : "OFF"  );  
   
     // Memoria disponible aun
-    display.printf("Free storage: %llu\n" ,[&] () -> uint64_t{
-      return (SD.cardSize() - SD.usedBytes() == 0ull) ? 0ull : ( std::log10(SD.cardSize() - SD.usedBytes()) + 1ull );
-    }());
-    
+    display.printf("Free storage: %lu MB\n" , static_cast<unsigned long>( ( SD.totalBytes() - SD.usedBytes() ) / ( 1024ULL * 1024ULL ) ) );
+
     //Velocidad de CPU
-    display.printf("CPU speed: %lu\n" ,ESP.getCpuFreqMHz() );
+    display.printf("CPU speed: %lu MHz\n" ,ESP.getCpuFreqMHz() );
+
+    display.print(F("Firmware " FW_VERSION));
   
     display.display();
   
