@@ -10,6 +10,8 @@
 
 ESP32 · 128×64 OLED · 6 buttons · microSD · LiPo + USB-C · KiCad PCB · 3D-printed case
 
+By [Gabriel Guereta Tadei](https://github.com/G4BY0), [Melvin Schwartzbart](https://github.com/melvinsch) and [Joaquín Torres](https://github.com/joaquintorress)
+
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32-f5822a?logo=platformio&logoColor=white)](https://platformio.org/)
 [![Arduino](https://img.shields.io/badge/framework-Arduino-00979D?logo=arduino&logoColor=white)](https://github.com/espressif/arduino-esp32)
 [![KiCad](https://img.shields.io/badge/PCB-KiCad-314cb0?logo=kicad&logoColor=white)](hardware/pcb)
@@ -35,7 +37,8 @@ ESP32 · 128×64 OLED · 6 buttons · microSD · LiPo + USB-C · KiCad PCB · 3D
 - [Known issues](#known-issues)
 - [Repository layout](#repository-layout)
 - [Roadmap](#roadmap)
-- [Credits](#credits)
+- [Contributing](#contributing)
+- [Authors and credits](#authors-and-credits)
 
 ---
 
@@ -48,7 +51,7 @@ One remote for the whole room. Point any remote at it, press a button on the ori
 
 Everything lives on a **microSD card**, so the bank grows as big as the card. It's what a Flipper Zero does with infrared, in a remote you can build yourself for a fraction of the price, and built to be a remote first.
 
-It started in 2023 as our final-year electronics project in high school (6th year, "Grupo 11"): our own firmware, a PCB we designed in KiCad and etched by hand, and a 3D-printed case. This repository is the complete project, published as it was presented: firmware, schematic, PCB, gerbers, 3D models and documentation.
+It started in 2023 as our final-year electronics project in high school (6th year): our own firmware, a PCB we designed in KiCad and etched by hand, and a 3D-printed case. This repository is the complete project, published as it was presented: firmware, schematic, PCB, gerbers, 3D models and documentation.
 
 <table>
   <tr>
@@ -287,13 +290,17 @@ ir-databank/
 - [ ] microSD socket on the board instead of the module
 - [ ] More range: 2–3 IR LEDs driven by a MOSFET.
 
-## Credits
+## Contributing
 
-**Grupo 11 · 2023**
+Bugs, ideas, remotes that don't work, improvements to the board or the case: all welcome. [Open an issue](https://github.com/G4BY0/ir-databank/issues/new/choose) (there are forms for bugs, feature ideas and remotes) or send a pull request. How to build, test and propose changes is in [CONTRIBUTING.md](CONTRIBUTING.md). English or Spanish, whichever you prefer.
 
-- Gabriel Guereta Tadei · [@G4BY0](https://github.com/G4BY0)
-- Melvin Schwartzbart · [@melvinsch](https://github.com/melvinsch)
-- Joaquín Torres · [@joaquintorress](https://github.com/joaquintorress)
+## Authors and credits
+
+We designed and built it together in 2023, in our last year of high school:
+
+- **Gabriel Guereta Tadei** · [@G4BY0](https://github.com/G4BY0)
+- **Melvin Schwartzbart** · [@melvinsch](https://github.com/melvinsch)
+- **Joaquín Torres** · [@joaquintorress](https://github.com/joaquintorress)
 
 Built on [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266), [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library) and [SH110X](https://github.com/adafruit/Adafruit_SH110x), [QRCode](https://github.com/ricmoo/QRCode) by Richard Moore, [IniFile](https://github.com/stevemarple/IniFile), [NTPClient](https://github.com/arduino-libraries/NTPClient) and [ESP32Time](https://github.com/fbiego/ESP32Time). The on-screen keyboard started from [Mebowfen's](https://github.com/mebowfen/mebowfen_arduino_creations) OLED keyboard. Each library keeps its own license.
 
@@ -301,6 +308,6 @@ Built on [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266), [Ad
 
 <div align="center">
 
-Made in Argentina by **Grupo 11** · [MIT](LICENSE) license
+Made in Argentina by Gabriel, Melvin and Joaquín · [MIT](LICENSE) license
 
 </div>
