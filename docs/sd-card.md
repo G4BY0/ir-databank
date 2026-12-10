@@ -4,51 +4,39 @@ What IR Databank keeps on the card, and how.
 
 ## Preparing the card
 
-Any microSD card formatted as **FAT32** works. The remote creates its files on first use. Make a backup before trying new firmware.
+Any microSD card formatted as **FAT32** works. On boot the remote creates the `/infrared` folder. Make a backup before trying new firmware.
 
-## v1.0 format
+## Layout
 
 ```
-/
-├── <profile>.db     one per profile (device)
-└── RESERVED.db      scratch file, used when deleting sub-profiles
+/infrared/
+├── LG TV.ir                 a profile (device): one .ir file
+├── Air conditioner.ir
+└── TVs/                     folders, as deep as you want
+    └── Samsung/
+        └── Samsung_TV.ir
 ```
 
-- **A profile is a file.** `ADD PROFILE` creates `/<name>.db`, empty. `DELETE PROFILE` deletes it.
-- **A sub-profile is a record inside that file:** a binary copy, straight from memory, of this structure:
+- `ADD PROFILE` creates `/infrared/<name>.ir` with just the header. It refuses names that already exist.
+- `ADD SUBPROFILE` appends a signal at the end of the file.
+- `DELETE SUBPROFILE` rewrites the file without that signal (through `/infrared/.tmp.ir`).
+- Files and folders starting with `.`, and files that don't end in `.ir`, are hidden from the list.
 
-  ```cpp
-  struct storedIRDataStruct {
-    decode_results results;          // IRremoteESP8266 2.8.6
-    char nameSubProfile[30];         // the name typed on the keyboard
-  };
-  ```
+## The `.ir` format
 
-  `decode_results` holds the detected protocol, the value or the state (for ACs), the number of bits and a **pointer** to the capture buffer.
-- `RESERVED.db` and `config.ini` are hidden from the profile list.
-
-### Limitations
-
-Because each record is a raw memory copy:
-
-- the files can't be read or edited on a PC, and they depend on the library version and the compiler that wrote them;
-- for signals the library can't decode (`UNKNOWN`), the timings are **not** saved, only the pointer: they work until the next capture or reboot;
-- each new sub-profile wipes the others, and deleting a sub-profile doesn't work (see [known issues](../README.md#known-issues)).
-
-## v2: Flipper Zero `.ir` files
-
-v2 stores everything in the text format the Flipper Zero uses: one `.ir` file per profile, one named signal per sub-profile.
+It's the text format of the Flipper Zero: one file per profile, one named block per sub-profile, `#` lines are comments.
 
 ```
 Filetype: IR signals file
 Version: 1
-#
+# 
 name: Power
 type: parsed
 protocol: NEC
 address: 04 00 00 00
 command: 08 00 00 00
-#
+# 
+# learned: UNKNOWN
 name: Cool_24
 type: raw
 frequency: 38000
@@ -56,6 +44,29 @@ duty_cycle: 0.330000
 data: 3400 1700 450 1300 450 450 450 1300 …
 ```
 
-- `parsed` signals store the protocol, address and command; `raw` signals store the timings in microseconds (mark, space, mark…), so any remote works, even the ones no library knows.
-- The files open in any text editor and can be shared with Flipper users.
-- The [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB), thousands of remotes in the public domain (CC0), can be copied straight onto the card.
+| Field | Meaning |
+|---|---|
+| `type: parsed` | the signal is described by `protocol`, `address` and `command` (bytes in little-endian order) |
+| `type: raw` | the signal is a list of `data` timings in microseconds: mark, space, mark… sent at `frequency` Hz |
+
+**What IR Databank writes.** Everything it learns is saved as `raw`, with a comment saying what IRremoteESP8266 recognized (`# learned: NEC 0x20DF10EF, 32 bits`). Raw works for every remote, even the ones no library knows, and it survives reboots.
+
+**What it can send.** `raw`, and `parsed` signals with these protocols, rebuilt with the same bit layouts and timings the Flipper uses:
+
+| Protocol | Typical brands | Carrier |
+|---|---|:---:|
+| `NEC`, `NECext`, `NEC42`, `NEC42ext` | LG and a great many others | 38 kHz |
+| `Samsung32` | Samsung | 38 kHz |
+| `SIRC`, `SIRC15`, `SIRC20` | Sony | 40 kHz |
+| `Kaseikyo` | Panasonic | 38 kHz |
+| `RC5`, `RC5X`, `RC6` | Philips | 36 kHz |
+| `RCA` | RCA | 38 kHz |
+| `Pioneer` | Pioneer | 40 kHz |
+
+## Flipper-IRDB
+
+[Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (CC0, public domain) is a community collection of thousands of `.ir` files. Copy its folders into `/infrared` and they show up in PROFILES. Files are read line by line, so even the biggest raw files fit.
+
+## Files from v1.0
+
+v1.0 stored each profile as `/<name>.db`: a binary copy of IRremoteESP8266's `decode_results` structure for each sub-profile, plus `RESERVED.db`. Those files can't be converted reliably (for unknown protocols they only held a pointer to RAM), so v2 ignores them: learn those buttons again or find the remote in Flipper-IRDB.

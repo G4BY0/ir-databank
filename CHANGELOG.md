@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.0.0-beta.1] — unreleased
+
+Not tested on the remote yet: it builds, and the storage and the encoders pass the host tests.
+
+### Storage: Flipper Zero `.ir` files
+- Profiles are `.ir` text files in `/infrared`, with folders, in the Flipper Zero format: Flipper-IRDB can be copied straight onto the card
+- Learned signals are saved as raw timings (plus a comment with what IRremoteESP8266 recognized), so every remote replays, even after a reboot
+- Files are read as a stream, so profiles with thousands of timings fit
+- v1.0 `.db` profiles are no longer read
+
+### Sending
+- Parsed signals are rebuilt with the Flipper's bit layouts and timings: NEC, NECext, NEC42, NEC42ext, Samsung32, SIRC, SIRC15, SIRC20, Kaseikyo, RCA, Pioneer, RC5, RC5X and RC6 (with the toggle bit), plus raw
+- Protocols it can't send show a message instead of sending something wrong
+
+### Fixed (known issues of v1.0)
+- Adding a sub-profile wiped the profile's other sub-profiles (`FILE_WRITE` truncates on the ESP32)
+- DELETE SUBPROFILE didn't delete anything
+- Signals of unknown protocols were saved as a RAM pointer and broke after a reboot
+- Battery stuck at 100 %: it's now read in millivolts and mapped with a LiPo curve
+- Pressing UP on *ADD PROFILE* crashed the remote: the EDIT menu's list never set its page count
+- Menu text overlapped while moving: lists erased the old text by drawing different text in black
+- The page counter showed things like `2/1`
+- *Free storage* showed the number of digits; now it's in MB
+- Creating a profile with an existing name wiped it; now it's refused
+- Opening a profile with no sub-profiles restarted the remote
+
+### Changed
+- Deleting asks for confirmation (defaults to *Cancel*)
+- BACK in the profile browser goes up one folder; after sending, BACK returns to the same folder
+- The on-screen keyboard is now the [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard) library
+- The status bar refreshes every 250 ms instead of every 1 ms, which kept the I²C bus busy
+- DIAGNOSTICS shows the firmware version
+- Libraries updated to their current versions
+- Host tests for the storage and the encoders, run by CI on every pull request
+
 ## [1.0.0] — 2023-11-23
 
 The version we presented in 2023, published in 2026.
