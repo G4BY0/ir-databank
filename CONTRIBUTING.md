@@ -41,7 +41,7 @@ Use the **Feature idea** form. For big changes (a new mode, a board revision, a 
 
 ### Releases
 
-Bump `FW_VERSION` in [`firmware/platformio.ini`](firmware/platformio.ini), add the changes to [CHANGELOG.md](CHANGELOG.md) and push a `vX.Y.Z` tag: CI builds the firmware and publishes the release with the binaries, the SD loader, gerbers, schematic and STL files.
+Bump `FW_VERSION` in [`firmware/platformio.ini`](firmware/platformio.ini), add the changes to [CHANGELOG.md](CHANGELOG.md) and push a `vX.Y.Z` tag: a tag with a suffix, like `v2.0.0-beta.1`, comes out as a pre-release. The HELP QR opens the guide at that tag, so it has to match `FW_VERSION`. CI builds the firmware and publishes the release with the binaries, the SD loader, gerbers, schematic and STL files.
 
 ## License
 

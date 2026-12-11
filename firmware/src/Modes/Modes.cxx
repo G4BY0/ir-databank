@@ -23,6 +23,8 @@ void MODE::hub(void){
 void MODE::profiles(void)           { Interface::profiles();          }
 void MODE::edit(void)               { Interface::edit(); }
 
+// Past 78 characters the QR library draws a code that can't be read, without any error
+static_assert(sizeof(URL_USER_HELP) - 1 <= 78, "The HELP link doesn't fit in its QR");
 void MODE::help(void)               { helpQR(URL_USER_HELP , QRVERSION ); }
 #undef QRVERSION
 #undef URL_USER_HELP

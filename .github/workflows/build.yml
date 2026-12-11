@@ -95,4 +95,5 @@ jobs:
             hardware/pcb-rev-b/fabrication/ir-databank-rev-b-gerbers.zip
             hardware/pcb-rev-b/schematic.pdf
             hardware/enclosure/*.stl
+          prerelease: ${{ contains(github.ref_name, '-') }}   # v2.0.0-beta.1 doesn't replace the latest one
           generate_release_notes: true

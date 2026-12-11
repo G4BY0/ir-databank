@@ -29,7 +29,8 @@ namespace MODE{
     void edit(void);
 
     #define QRVERSION 4 // Version del QR
-    #define URL_USER_HELP "https://github.com/G4BY0/ir-databank/blob/main/docs/user-guide.md" // String a codificar
+    // The guide of this same version: main can have a different one
+    #define URL_USER_HELP "https://github.com/G4BY0/ir-databank/blob/v" FW_VERSION "/docs/user-guide.md"
     /*! \brief Muestra apartado de funcionamiento del dispositivo*/
     void help(void);
 

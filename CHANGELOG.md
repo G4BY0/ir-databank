@@ -1,8 +1,8 @@
 # Changelog
 
-## [2.0.0-beta.1] — unreleased
+## [2.0.0-beta.1] — 2026-12-10
 
-Not tested on the remote yet: it builds, and the storage and the encoders pass the host tests.
+The same remote on steroids, as a separate beta. **Not tested on a real remote yet:** it builds, and it passes its tests on a PC. The version that works is 1.0.0.
 
 ### Storage: Flipper Zero `.ir` files
 - Profiles are `.ir` text files in `/infrared`, with folders, in the Flipper Zero format: Flipper-IRDB can be copied straight onto the card
@@ -45,6 +45,7 @@ Not tested on the remote yet: it builds, and the storage and the encoders pass t
 - The on-screen keyboard is now the [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard) library
 - The status bar refreshes every 250 ms instead of every 1 ms, which kept the I²C bus busy
 - DIAGNOSTICS shows the firmware version
+- The HELP QR opens the guide of the version the remote is running
 - Libraries updated to their current versions
 - Host tests for the storage, the encoders, universal off and the list navigation, run by CI on every pull request
 - Credits: Gabriel Guereta Tadei, Melvin Schwartzbart and Joaquín Torres, by name
