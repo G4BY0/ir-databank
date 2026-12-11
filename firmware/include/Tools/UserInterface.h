@@ -62,4 +62,8 @@ private:
 }; extern UI_t UI; // Global manipulation of UI
 
 static void UI_async(void* nonParameters); // Task Asincronico
+
+/*! \brief Battery charge (0-100 %) from the voltage measured on GPIO 35 */
+uint8_t batteryPercent(void);
+
 #endif // USERINTERFACE_H
