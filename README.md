@@ -95,17 +95,18 @@ flowchart LR
     REMOTE([📺 original remote]) -- IR 38 kHz --> RX[VS1838B<br/>receiver]
     RX --> ESP
     subgraph ESP [ESP32]
-        UI[menus · cursor<br/>on-screen keyboard]
         IR[Infrared<br/>IRremoteESP8266]
+        UI[menus · cursor<br/>on-screen keyboard]
         BANK[Profiles<br/>SD storage]
     end
+    IR --> TX[IR LED<br/>+ 2N3904] -- IR --> DEVICE([❄️ device])
     BTN[[6 buttons]] --> UI
     UI --> OLED[[128×64 OLED]]
     BANK <--> SD[(microSD)]
-    IR --> TX[IR LED<br/>+ 2N3904] -- IR --> DEVICE([❄️ device])
 ```
 
 **Learn:** `EDIT → ADD SUBPROFILE` → choose the profile → point the original remote at the receiver and press the button → type a name → it's saved to the card.
+
 **Send:** `PROFILES` → choose the profile → choose the button → the IR LED fires it.
 
 ## Hardware
