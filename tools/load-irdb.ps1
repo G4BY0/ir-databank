@@ -48,6 +48,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $IrdbUrl = 'https://github.com/Lucaslhm/Flipper-IRDB/archive/refs/heads/main.zip'
 
+# Cards over 32 GB come as exFAT, which the remote's SD library can't read
+function Assert-Fat($Drive) {
+  if ($Drive.DriveType -eq 'Removable' -and $Drive.DriveFormat -in 'exFAT', 'NTFS') {
+    throw "$($Drive.Name) is $($Drive.DriveFormat) and the remote only reads FAT32. Format it as FAT32 and try again."
+  }
+}
+
 # Picks the memory card among the PC's drives, and asks if there's more than one
 function Select-Card([object[]]$Drives) {
   $cards = @($Drives | Where-Object { $_.DriveType -eq 'Removable' -and $_.IsReady })
@@ -67,18 +74,23 @@ function Select-Card([object[]]$Drives) {
     }
     $chosen = $cards[[int]$answer - 1]
   }
-  # Cards over 32 GB come as exFAT, which the remote's SD library can't read
-  if ($chosen.DriveFormat -in 'exFAT', 'NTFS') {
-    throw "$($chosen.Name) is $($chosen.DriveFormat) and the remote only reads FAT32. Format it as FAT32 and try again."
-  }
+  Assert-Fat $chosen
   $chosen.Name
 }
 
 # The full path of a card given by hand: E, E:, E:\, /Volumes/IRBANK...
-function Resolve-Card([string]$Path) {
+function Resolve-Card([string]$Path, [object[]]$Drives) {
   if ($Path -match '^[A-Za-z]:?$') { $Path = $Path.Substring(0, 1) + ':\' }
   if (-not (Test-Path -LiteralPath $Path -PathType Container)) { throw "There's no card at $Path" }
-  (Resolve-Path -LiteralPath $Path).ProviderPath
+  $full = (Resolve-Path -LiteralPath $Path).ProviderPath
+  $Drives | Where-Object { $full.StartsWith($_.Name) } | ForEach-Object { Assert-Fat $_ }
+  $full
+}
+
+# A card the script found by itself could be any USB stick, so it asks before copying. With the
+# card and the categories given there's nothing to ask
+function Test-MustConfirm([string]$Card, [string[]]$Categories) {
+  -not ($Card -and $Categories)
 }
 
 # Downloads Flipper-IRDB to a temporary file and returns its path
@@ -164,7 +176,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $download = $null
 $archive = $null
 try {
-  $root = if ($Card) { Resolve-Card $Card } else { Select-Card ([IO.DriveInfo]::GetDrives()) }
+  $mustConfirm = Test-MustConfirm $Card $Categories
+  $drives = [IO.DriveInfo]::GetDrives()
+  $root = if ($Card) { Resolve-Card $Card $drives } else { Select-Card $drives }
   $folder = Join-Path $root 'infrared'
 
   if (-not $Zip) {
@@ -178,8 +192,7 @@ try {
   if ($groups.Count -eq 0) { throw "$Zip doesn't look like Flipper-IRDB: it has no .ir files in folders." }
   $names = @($groups | ForEach-Object { $_.Name })
 
-  $asking = -not $Categories
-  if ($asking) {
+  if (-not $Categories) {
     Write-Host 'Categories, and how many remotes each one has:'
     Show-Categories $groups
     $Categories = "$(Read-Host 'Which ones? Numbers or names separated by commas (Enter = all except _Converted_)')".Trim()
@@ -191,7 +204,7 @@ try {
   # FAT can't hold these names, and ".." would leave the card
   $fine = @($remotes | Where-Object { $_.Path -notmatch '[<>:"|?*\\\x00-\x1f]|//|[. ](/|$)' })
 
-  if ($asking) {
+  if ($mustConfirm) {
     $answer = "$(Read-Host "Copy $($fine.Count) remotes to ${folder}? (Enter = yes, n = no)")".Trim()
     if ($answer -notmatch '^(y|yes|s|si)?$') {
       Write-Host 'Nothing was copied.'

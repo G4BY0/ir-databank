@@ -59,9 +59,10 @@ function Get-CardFile([string]$card, [string]$name) {
 
 # Every file on the card, in one line: "infrared/TVs/LG/LG.ir | infrared/..."
 function Get-CardList([string]$card) {
-  $names = Get-ChildItem -LiteralPath $card -Recurse -File |
-    ForEach-Object { $_.FullName.Substring($card.Length + 1).Replace('\', '/') }
-  (@($names) | Sort-Object) -join ' | '
+  $names = [string[]]@(Get-ChildItem -LiteralPath $card -Recurse -File |
+    ForEach-Object { $_.FullName.Substring($card.Length + 1).Replace('\', '/') })
+  [Array]::Sort($names, [StringComparer]::Ordinal)   # Sort-Object's order changes between systems
+  $names -join ' | '
 }
 
 # Runs the loader in its own process. $answers is what the person types, one per question
@@ -187,6 +188,20 @@ try {
   Check 'several memory cards: asks' ((Select-Quietly @((New-Drive 'E:\'), (New-Drive 'F:\')) '2') -eq 'F:\')
   Check 'several memory cards: wrong answer' ((Select-Quietly @((New-Drive 'E:\'), (New-Drive 'F:\')) '3') -match '^ERROR ')
   Check 'a card the remote cannot read' ((Select-Quietly @(New-Drive 'E:\' -format 'exFAT')) -match '^ERROR .*FAT32')
+
+  # The same for a card given with -Card. $work stands for a folder on it
+  function Resolve-Quietly([string]$path, [object[]]$drives) {
+    $result = try { Resolve-Card $path $drives } catch { "ERROR $($_.Exception.Message)" }
+    "$result"
+  }
+  $top = [IO.Path]::GetPathRoot($work)
+  Check 'given by hand: FAT32' ((Resolve-Quietly $work @(New-Drive $top)) -eq (Resolve-Path $work).ProviderPath)
+  Check 'given by hand: the remote cannot read it' ((Resolve-Quietly $work @(New-Drive $top -format 'exFAT')) -match '^ERROR .*FAT32')
+  Check 'given by hand: a folder of the PC is fine' ((Resolve-Quietly $work @(New-Drive $top 'Fixed' 'NTFS')) -eq (Resolve-Path $work).ProviderPath)
+
+  # The last confirmation is only skipped when both the card and the categories were given
+  Check 'asks before copying to a card it found' ((Test-MustConfirm '' 'TVs') -and (Test-MustConfirm 'E:' '') -and (Test-MustConfirm '' ''))
+  Check 'asks nothing when everything was given' (-not (Test-MustConfirm 'E:' 'TVs'))
 } finally {
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
