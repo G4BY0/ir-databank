@@ -339,6 +339,8 @@ We designed and built it together in 2023, in our last year of high school:
 
 Built on [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266), [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library) and [SH110X](https://github.com/adafruit/Adafruit_SH110x), [QRCode](https://github.com/ricmoo/QRCode) by Richard Moore, [IniFile](https://github.com/stevemarple/IniFile), [NTPClient](https://github.com/arduino-libraries/NTPClient) and [ESP32Time](https://github.com/fbiego/ESP32Time). The on-screen keyboard started from [Mebowfen's](https://github.com/mebowfen/mebowfen_arduino_creations) OLED keyboard. Each library keeps its own license.
 
+In the KiCad projects, the ESP32 DevKit symbol and footprint and the ESP32 and OLED 3D models come from [SnapEDA](https://www.snapeda.com), under [CC BY-SA 4.0 with its Design Exception](https://support.snapmagic.com/en/articles/2957814-what-is-the-license-for-symbols-and-footprints). The OLED footprint and the microSD module's 3D model were also made by other people. Our MIT license doesn't cover those files.
+
 ---
 
 <div align="center">
