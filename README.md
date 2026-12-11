@@ -27,6 +27,7 @@ By [Gabriel Guereta Tadei](https://github.com/G4BY0), [Melvin Schwartzbart](http
 ## Contents
 
 - [The project](#the-project)
+- [Versions](#versions)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Hardware](#hardware)
@@ -51,7 +52,7 @@ One remote for the whole room. Point any remote at it, press a button on the ori
 
 Everything lives on a **microSD card** in the same `.ir` format the Flipper Zero uses, so the bank grows as big as the card and you can fill it with the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB). It's what a Flipper Zero does with infrared, in a remote you can build yourself for a fraction of the price, and built to be a remote first.
 
-It started in 2023 as our final-year electronics project in high school (6th year): our own firmware, a PCB we designed in KiCad and etched by hand, and a 3D-printed case. This repository is the complete project: firmware, schematic, PCB, gerbers, 3D models and documentation. [v1.0.0](https://github.com/G4BY0/ir-databank/releases/tag/v1.0.0) is the version we presented; v2 rewrites the storage in the Flipper Zero format and fixes the bugs we had left.
+It started in 2023 as our final-year electronics project in high school (6th year): our own firmware, a PCB we designed in KiCad and etched by hand, and a 3D-printed case. This repository is the complete project: firmware, schematic, PCB, gerbers, 3D models and documentation. [v1.0.0](https://github.com/G4BY0/ir-databank/releases/tag/v1.0.0) is the version we presented; v2 is the same remote on steroids: see [versions](#versions).
 
 <table>
   <tr>
@@ -63,6 +64,16 @@ It started in 2023 as our final-year electronics project in high school (6th yea
     <td align="center"><sub>…and the real one, etched at home</sub></td>
   </tr>
 </table>
+
+## Versions
+
+| | **v1.0 · the original** | **v2 · on steroids** |
+|---|---|---|
+| **Status** | ✅ Works. It's the one we presented in 2023, the one in the photos and the GIF | 🧪 Beta. It builds and passes its tests on a PC, but **it hasn't run on a real remote yet** |
+| **Signals** | its own `.db` files | Flipper Zero `.ir` files: the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) work as they are |
+| **Extras** | — | universal off, folders, fast lists, a script that fills the card, and fixes for v1.0's known issues |
+| **Board** | [rev A](hardware/pcb), etched at home | [rev B](hardware/pcb-rev-b), ready to order. Rev A has the same pins |
+| **Get it** | [v1.0.0](https://github.com/G4BY0/ir-databank/releases/tag/v1.0.0) · branch [`main`](https://github.com/G4BY0/ir-databank/tree/main) | [v2.0.0-beta.1](https://github.com/G4BY0/ir-databank/releases/tag/v2.0.0-beta.1) · branch [`v2`](https://github.com/G4BY0/ir-databank/tree/v2) |
 
 ## Features
 
@@ -208,10 +219,10 @@ bash firmware/test/host/run.sh
 
 ## Flashing
 
-**Option A: prebuilt binary.** Download `ir-databank-<version>-nodemcu-32s.bin` from the [latest release](https://github.com/G4BY0/ir-databank/releases/latest). It already includes the bootloader and the partition table, so it goes at address `0x0`:
+**Option A: prebuilt binary.** Download `ir-databank-v2.0.0-beta.1-nodemcu-32s.bin` from the [v2 beta release](https://github.com/G4BY0/ir-databank/releases/tag/v2.0.0-beta.1). It already includes the bootloader and the partition table, so it goes at address `0x0`:
 
 ```bash
-esptool.py --chip esp32 --port COM3 write_flash 0x0 ir-databank-v1.0.0-nodemcu-32s.bin
+esptool.py --chip esp32 --port COM3 write_flash 0x0 ir-databank-v2.0.0-beta.1-nodemcu-32s.bin
 ```
 
 No Python? Use [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or Edge: connect, add the file at `0x0`, *Program*.
@@ -219,7 +230,7 @@ No Python? Use [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or 
 **Option B: build from source** with [PlatformIO](https://platformio.org/) (VS Code extension or CLI):
 
 ```bash
-git clone https://github.com/G4BY0/ir-databank.git
+git clone -b v2 https://github.com/G4BY0/ir-databank.git
 cd ir-databank/firmware
 
 pio run -t upload      # build and flash
