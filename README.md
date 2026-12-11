@@ -27,6 +27,7 @@ By [Gabriel Guereta Tadei](https://github.com/G4BY0), [Melvin Schwartzbart](http
 ## Contents
 
 - [The project](#the-project)
+- [Versions](#versions)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Hardware](#hardware)
@@ -63,6 +64,16 @@ It started in 2023 as our final-year electronics project in high school (6th yea
     <td align="center"><sub>…and the real one, etched at home</sub></td>
   </tr>
 </table>
+
+## Versions
+
+| | **v1.0 · the original** | **v2 · on steroids** |
+|---|---|---|
+| **Status** | ✅ Works. It's the one we presented in 2023, the one in the photos and the GIF | 🧪 Beta. It builds and passes its tests on a PC, but **it hasn't run on a real remote yet** |
+| **Signals** | its own `.db` files | Flipper Zero `.ir` files: the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) work as they are |
+| **Extras** | — | universal off, folders, fast lists, a script that fills the card, and fixes for v1.0's known issues |
+| **Board** | [rev A](hardware/pcb), etched at home | [rev B](hardware/pcb-rev-b), ready to order. Rev A has the same pins |
+| **Get it** | [v1.0.0](https://github.com/G4BY0/ir-databank/releases/tag/v1.0.0) · branch [`main`](https://github.com/G4BY0/ir-databank/tree/main) | [v2.0.0-beta.1](https://github.com/G4BY0/ir-databank/releases/tag/v2.0.0-beta.1) · branch [`v2`](https://github.com/G4BY0/ir-databank/tree/v2) |
 
 ## Features
 
@@ -259,7 +270,7 @@ v1.0 is the version we presented in 2023, published unchanged except for the [cl
 - Menu text can overlap while the cursor moves, and the page counter can show things like `2/1`.
 - *Free storage* in DIAGNOSTICS shows the number of digits, not bytes.
 
-The hardware issues of rev A are fixed in [rev B](#rev-a-vs-rev-b). **v2** fixes the storage issues by moving to the Flipper Zero `.ir` format: see the [roadmap](#roadmap).
+The hardware issues of rev A are fixed in [rev B](#rev-a-vs-rev-b). The firmware ones are fixed in **v2**, which is in beta until it runs on a real remote: see [versions](#versions).
 
 ## Repository layout
 
@@ -283,7 +294,7 @@ ir-databank/
 
 ## Roadmap
 
-- [ ] **v2 firmware:** signals stored in the Flipper Zero `.ir` text format, so raw signals survive, files are readable on a PC, and the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (public domain) work out of the box. Fixes the storage bugs and the battery reading.
+- [ ] **v2 firmware**, [in beta](#versions) until it's tested on the remote: signals stored in the Flipper Zero `.ir` text format, so raw signals survive, files are readable on a PC, and the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (public domain) work out of the box. Fixes the storage bugs and the battery reading.
 - [ ] Use [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard), the library that grew out of this project's keyboard.
 - [x] **PCB rev B:** fab-ready, receiver on GPIO 15, resistors for the IR LED, battery sensed from the battery itself
 - [ ] Order rev B from a fab and build one
