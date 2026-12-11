@@ -84,16 +84,34 @@ For when you don't know which remote a TV uses, or just want to turn it off. Wit
 Good to know:
 
 - If a remote has a code that only turns off (`Power_off`, `Off`), it uses that one. If it only has a power toggle, it sends the toggle, and a device that was already off could turn on.
-- Codes that are the same are sent only once, so it goes faster than it looks. A folder with hundreds of remotes can still take a few minutes.
+- Codes that are the same are sent only once, so it goes faster than it looks: the 406 remotes in Flipper-IRDB's `TVs` folder come down to about 100 codes.
 - Doesn't react? Its code may not be in that folder, or it uses a protocol IR Databank can't send yet.
 
 ## Load remotes from Flipper-IRDB
 
 [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) has thousands of remotes for TVs, air conditioners, projectors, audio and more, in the format IR Databank uses. They're public domain.
 
-1. Download it from GitHub (*Code → Download ZIP*) and unzip it.
-2. Put the card in your PC and copy the folders you want (`TVs`, `ACs`, `Projectors`…) into the card's `infrared` folder.
-3. Back in the remote: `PROFILES → TVs/ → Samsung/ →` the model → the button.
+### With the script
+
+1. Download this repository (*Code → Download ZIP*) and unzip it.
+2. Put the card in your PC, open PowerShell in that folder and run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\load-irdb.ps1
+   ```
+
+3. It finds the card, downloads Flipper-IRDB and asks which categories you want. **Enter** takes all of them, about 2,000 remotes, except `_Converted_`: another 7,000 that come from other databases, many with codes instead of button names.
+4. Eject the card and put it back in the remote: `PROFILES → TVs/ → Samsung/ →` the model → the button.
+
+It only adds files: the ones already on your card stay as they are. Run it again to add categories, or to finish a copy that was cut short. To skip the questions, add `-Card E: -Categories TVs,ACs`.
+
+On **macOS and Linux** it runs with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell), giving it the card's path: `pwsh tools/load-irdb.ps1 -Card /Volumes/IRBANK`.
+
+### By hand
+
+Download [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) from GitHub (*Code → Download ZIP*), unzip it and copy the folders you want (`TVs`, `ACs`, `Projectors`…) into the card's `infrared` folder.
+
+### Find your model
 
 Not sure which model you have? Try the files in the brand's folder one by one until the device responds. A screen saying *Not supported:* and a protocol name means that file uses one IR Databank can't send yet.
 

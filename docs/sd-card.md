@@ -67,7 +67,7 @@ Names can repeat inside a file: the Flipper's universal remotes have one `Power`
 
 ## Flipper-IRDB
 
-[Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (CC0, public domain) is a community collection of thousands of `.ir` files. Copy its folders into `/infrared` and they show up in PROFILES. Files are read line by line, so even the biggest raw files fit.
+[Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (CC0, public domain) is a community collection of thousands of `.ir` files. [`tools/load-irdb.ps1`](../tools/load-irdb.ps1) copies the categories you pick into `/infrared` ([how to use it](user-guide.md#load-remotes-from-flipper-irdb)), or you can copy its folders by hand. They show up in PROFILES. Files are read line by line, so even the biggest raw files fit.
 
 ## Files from v1.0
 

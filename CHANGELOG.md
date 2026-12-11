@@ -19,6 +19,10 @@ Not tested on the remote yet: it builds, and the storage and the encoders pass t
 - Prefers codes that only turn off; falls back to the power toggle; never sends a power-on code
 - Each different code goes out once, even when two files hold separate captures of it
 
+### Loading Flipper-IRDB
+- New script, `tools/load-irdb.ps1`: finds the card, downloads Flipper-IRDB, asks which categories you want and copies their `.ir` files. It never touches a file that's already on the card, and running it again finishes a copy that was cut short
+- Works in Windows PowerShell 5.1 and PowerShell 7, with tests run by CI in both
+
 ### Fixed (known issues of v1.0)
 - Adding a sub-profile wiped the profile's other sub-profiles (`FILE_WRITE` truncates on the ESP32)
 - DELETE SUBPROFILE didn't delete anything
@@ -35,6 +39,7 @@ Not tested on the remote yet: it builds, and the storage and the encoders pass t
 
 ### Changed
 - Hold ▲ or ▼ in a list to jump a page at a time, up to either end
+- Opening a folder no longer opens every file in it, so folders with hundreds of remotes list faster
 - Deleting asks for confirmation (defaults to *Cancel*)
 - BACK in the profile browser goes up one folder; after sending, BACK returns to the same folder
 - The on-screen keyboard is now the [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard) library

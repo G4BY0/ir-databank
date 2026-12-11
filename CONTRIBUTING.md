@@ -29,6 +29,10 @@ Use the **Feature idea** form. For big changes (a new mode, a board revision, a 
 - New code and comments in English, in the style of the file you're touching.
 - If you change what goes on the microSD card, update [docs/sd-card.md](docs/sd-card.md).
 
+### SD loader
+
+- `tools/load-irdb.ps1` has to work in Windows PowerShell 5.1 (the one that comes with Windows) and in PowerShell 7. Its tests need no network and no card: `powershell -ExecutionPolicy Bypass -File tools\test\load-irdb.test.ps1`, or `pwsh tools/test/load-irdb.test.ps1`. CI runs both.
+
 ### Hardware
 
 - KiCad 10. Work on [`hardware/pcb-rev-b`](hardware/pcb-rev-b), or in a new folder for a new revision. [`hardware/pcb`](hardware/pcb) is rev A as we built it, and it stays that way.
@@ -37,7 +41,7 @@ Use the **Feature idea** form. For big changes (a new mode, a board revision, a 
 
 ### Releases
 
-Bump `FW_VERSION` in [`firmware/platformio.ini`](firmware/platformio.ini), add the changes to [CHANGELOG.md](CHANGELOG.md) and push a `vX.Y.Z` tag: CI builds the firmware and publishes the release with the binaries, gerbers, schematic and STL files.
+Bump `FW_VERSION` in [`firmware/platformio.ini`](firmware/platformio.ini), add the changes to [CHANGELOG.md](CHANGELOG.md) and push a `vX.Y.Z` tag: CI builds the firmware and publishes the release with the binaries, the SD loader, gerbers, schematic and STL files.
 
 ## License
 

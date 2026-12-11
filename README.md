@@ -69,7 +69,7 @@ It started in 2023 as our final-year electronics project in high school (6th yea
 | | |
 |---|---|
 | 📥 **Learns any IR remote** | 38 kHz receiver; every capture is saved as raw timings, so even remotes no library knows replay fine |
-| 📚 **Flipper-compatible bank** | profiles are Flipper Zero `.ir` files: copy [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) onto the card and browse its folders |
+| 📚 **Flipper-compatible bank** | profiles are Flipper Zero `.ir` files: [a script](docs/user-guide.md#load-remotes-from-flipper-irdb) fills the card with [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) and you browse its folders |
 | 📡 **Sends what a Flipper sends** | NEC, NECext, NEC42, Samsung32, Sony SIRC, Kaseikyo (Panasonic), RCA, Pioneer, RC5, RC6 and raw |
 | 🗂️ **Profiles & sub-profiles** | device → buttons, one file per device, in as many folders as you like |
 | ⌨️ **On-screen keyboard** | name everything with the D-pad, powered by [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard) |
@@ -258,7 +258,13 @@ Format the card as **FAT32**. The remote creates the `infrared` folder on first 
         └── Samsung_TV.ir
 ```
 
-The files are plain text, the same format as the Flipper Zero, so you can open them on a PC, share them with Flipper users, and **load the whole [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB)** (thousands of remotes, public domain): copy its folders (`TVs`, `ACs`, `Projectors`…) into `/infrared`. Details in [docs/sd-card.md](docs/sd-card.md).
+The files are plain text, the same format as the Flipper Zero, so you can open them on a PC, share them with Flipper users, and **load the whole [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB)** (thousands of remotes, public domain). With the card in your PC, from the repository's folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\load-irdb.ps1
+```
+
+It finds the card, downloads Flipper-IRDB, asks which categories you want and copies them, without touching what's already there. For macOS, Linux or doing it by hand, see the [user guide](docs/user-guide.md#load-remotes-from-flipper-irdb). Details of the files in [docs/sd-card.md](docs/sd-card.md).
 
 ## Known issues
 
@@ -287,6 +293,8 @@ ir-databank/
 │   ├── pcb/                  rev A (2023, as built): the same set of files
 │   ├── enclosure/            case.stl, keycaps.stl
 │   └── bom.csv               rev A bill of materials
+├── tools/
+│   └── load-irdb.ps1         fills the microSD with Flipper-IRDB
 └── docs/
     ├── build-guide.md        building the hardware
     ├── user-guide.md         using the remote
