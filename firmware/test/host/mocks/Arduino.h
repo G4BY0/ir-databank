@@ -26,6 +26,7 @@ class String {
   String(int value) : text_(std::to_string(value)) {}
   String(unsigned value) : text_(std::to_string(value)) {}
   const char* c_str() const { return text_.c_str(); }
+  unsigned length() const { return static_cast<unsigned>(text_.size()); }
   String substring(unsigned from) const { return from < text_.size() ? String(text_.substr(from)) : String(); }
   String& operator+=(const String& other) { text_ += other.text_; return *this; }
   bool operator==(const char* other) const { return text_ == other; }

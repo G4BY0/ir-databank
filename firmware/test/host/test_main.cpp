@@ -166,6 +166,15 @@ static void testListsFolders() {
   CHECK(tvs.size() == 1 && tvs[0].name == "LG");
 }
 
+static void testListingDoesNotOpenEveryFile() {
+  card().clear();
+  IrFile::begin();
+  for (int i = 0; i < 300; i++) card().files["/infrared/remote" + std::to_string(i) + ".ir"] = "";
+  card().opens = 0;
+  CHECK(IrFile::list("/infrared").size() == 300);
+  CHECK(card().opens == 1);   // just the folder
+}
+
 static void testEncodersMatchKnownCodes() {
   // LG TV power: NEC address 0x04, command 0x08 = 0x20DF10EF
   CHECK(sendSignal(parsed("NEC", 0x04, 0x08)));
@@ -525,6 +534,7 @@ int main() {
   testCreateAppendLoadRemove();
   testReadsFlipperFiles();
   testListsFolders();
+  testListingDoesNotOpenEveryFile();
   testEncodersMatchKnownCodes();
   testCaptureBecomesRawSignal();
   testRepeatedNamesLoadByPosition();

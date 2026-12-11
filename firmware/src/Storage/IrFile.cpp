@@ -167,10 +167,11 @@ std::vector<Entry> list(const std::string& folder) {
   File dir = SD.open(folder.c_str());
   if (!dir || !dir.isDirectory()) return entries;
 
-  for (File item = dir.openNextFile(); item; item = dir.openNextFile()) {
-    const std::string name = baseName(item.name());
-    const bool isFolder = item.isDirectory();
-    item.close();
+  // getNextFileName() only reads the folder. openNextFile() would also open every file in it, and
+  // each open searches the folder again: too slow with hundreds of remotes
+  bool isFolder = false;
+  for (String path = dir.getNextFileName(&isFolder); path.length() > 0; path = dir.getNextFileName(&isFolder)) {
+    const std::string name = baseName(path.c_str());
     if (name.empty() || name[0] == '.' || name == "System Volume Information") continue;
     if (isFolder) {
       entries.push_back({name, true});

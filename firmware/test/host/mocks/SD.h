@@ -18,10 +18,11 @@
 struct MockCard {
   std::map<std::string, std::string> files;  // path -> content
   std::set<std::string> folders;
-  void clear() { files.clear(); folders.clear(); folders.insert("/"); }
+  size_t opens = 0;   // files and folders opened: slow on a real card, it searches the folder each time
+  void clear() { files.clear(); folders.clear(); folders.insert("/"); opens = 0; }
 };
 inline MockCard& card() {
-  static MockCard instance{{}, {"/"}};
+  static MockCard instance{{}, {"/"}, 0};
   return instance;
 }
 
@@ -72,7 +73,14 @@ class File {
   File openNextFile() {
     if (next_ >= children_.size()) return File();
     const std::string child = children_[next_++];
+    card().opens++;
     return card().folders.count(child) ? openFolder(child) : openFile(child);
+  }
+  String getNextFileName(bool* isDir) {
+    if (next_ >= children_.size()) return String();
+    const std::string child = children_[next_++];
+    if (isDir) *isDir = card().folders.count(child) > 0;
+    return String(child);
   }
 
  private:
@@ -99,6 +107,7 @@ class SDClass {
     return true;
   }
   File open(const char* path, const char* mode = FILE_READ) {
+    card().opens++;
     if (card().folders.count(path)) return File::openFolder(path);
     const std::string m(mode);
     if (m == FILE_READ && !card().files.count(path)) return File();
