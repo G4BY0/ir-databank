@@ -8,3 +8,7 @@
 *.stl binary
 *.step binary
 *.STEP binary
+
+# GitHub's language bar: the icon font is C++, and QRCode is someone else's library
+*.cs linguist-language=C++
+firmware/lib/** linguist-vendored
