@@ -11,6 +11,7 @@
 #include <SD.h>
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <cstring>
 #include <strings.h>
 
@@ -145,6 +146,9 @@ bool isNameLine(const std::string& line, std::string& name) {
   return true;
 }
 
+// Says whether the signal at `position`, called `name`, is the one to load or remove
+using Wanted = std::function<bool(size_t position, const std::string& name)>;
+
 }  // namespace
 
 bool begin(void) {
@@ -219,12 +223,13 @@ std::vector<std::string> signalNames(const std::string& path) {
   return names;
 }
 
-bool load(const std::string& path, const std::string& name, Signal& out) {
+static bool loadBlock(const std::string& path, const Wanted& wanted, Signal& out) {
   File file = SD.open(path.c_str(), FILE_READ);
   if (!file) return false;
 
   out = Signal();
   bool inBlock = false;
+  size_t index = 0;
   std::string key;
   bool hasValue = false;
   while (nextKey(file, key, hasValue)) {
@@ -232,7 +237,7 @@ bool load(const std::string& path, const std::string& name, Signal& out) {
     if (key == "name") {
       const std::string value = readValue(file);
       if (inBlock) break;   // the next signal starts: done
-      if (value == name) {
+      if (wanted(index++, value)) {
         inBlock = true;
         out.name = value;
       }
@@ -265,6 +270,14 @@ bool load(const std::string& path, const std::string& name, Signal& out) {
 
   if (!inBlock) return false;
   return out.raw ? !out.timings.empty() : !out.protocol.empty();
+}
+
+bool load(const std::string& path, const std::string& name, Signal& out) {
+  return loadBlock(path, [&](size_t, const std::string& found) { return found == name; }, out);
+}
+
+bool loadAt(const std::string& path, size_t index, Signal& out) {
+  return loadBlock(path, [&](size_t position, const std::string&) { return position == index; }, out);
 }
 
 bool append(const std::string& path, const Signal& signal, const std::string& comment) {
@@ -314,7 +327,7 @@ bool append(const std::string& path, const Signal& signal, const std::string& co
   return ok;
 }
 
-bool remove(const std::string& path, const std::string& name) {
+static bool removeBlock(const std::string& path, const Wanted& wanted) {
   const std::string tempPath = std::string(kRoot) + kTempName;
   File in = SD.open(path.c_str(), FILE_READ);
   if (!in) return false;
@@ -328,6 +341,7 @@ bool remove(const std::string& path, const std::string& name) {
   // until we know whether that signal is the one being removed.
   bool found = false;
   bool skipping = false;
+  size_t index = 0;
   std::string line;
   std::string lineName;
   std::vector<std::string> pending;
@@ -345,7 +359,7 @@ bool remove(const std::string& path, const std::string& name) {
       continue;
     }
     if (isNameLine(line, lineName)) {
-      skipping = !found && lineName == name;
+      skipping = !found && wanted(index++, lineName);
       if (skipping) {
         found = true;
         pending.clear();
@@ -366,6 +380,14 @@ bool remove(const std::string& path, const std::string& name) {
     return false;
   }
   return SD.remove(path.c_str()) && SD.rename(tempPath.c_str(), path.c_str());
+}
+
+bool remove(const std::string& path, const std::string& name) {
+  return removeBlock(path, [&](size_t, const std::string& found) { return found == name; });
+}
+
+bool removeAt(const std::string& path, size_t index) {
+  return removeBlock(path, [&](size_t position, const std::string&) { return position == index; });
 }
 
 };  // namespace IrFile

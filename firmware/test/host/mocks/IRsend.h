@@ -24,9 +24,19 @@ struct SentFrame {
   std::vector<uint16_t> raw;
 };
 
+inline std::vector<SentFrame>& allSent() {
+  static std::vector<SentFrame> frames;
+  return frames;
+}
+
 inline SentFrame& lastSent() {
   static SentFrame frame;
   return frame;
+}
+
+inline void record(const SentFrame& frame) {
+  lastSent() = frame;
+  allSent().push_back(frame);
 }
 
 class IRsend {
@@ -51,14 +61,14 @@ class IRsend {
     f.frequency = frequency;
     f.msbFirst = MSBfirst;
     f.repeat = repeat;
-    lastSent() = f;
+    record(f);
   }
   void sendRaw(const uint16_t buf[], uint16_t len, uint16_t hz) {
     SentFrame f;
     f.kind = "raw";
     f.raw.assign(buf, buf + len);
     f.frequency = hz;
-    lastSent() = f;
+    record(f);
   }
   // Same bit layouts as IRremoteESP8266
   uint16_t encodeRC5(uint8_t address, uint8_t command, bool key_released = false) {
@@ -73,7 +83,7 @@ class IRsend {
     f.kind = "rc5";
     f.data = data;
     f.nbits = nbits;
-    lastSent() = f;
+    record(f);
   }
   uint64_t encodeRC6(uint32_t address, uint8_t command, uint16_t) {
     return ((address & 0xFFF) << 8) | (command & 0xFF);
@@ -84,6 +94,6 @@ class IRsend {
     f.kind = "rc6";
     f.data = data;
     f.nbits = nbits;
-    lastSent() = f;
+    record(f);
   }
 };

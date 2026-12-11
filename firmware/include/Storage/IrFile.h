@@ -73,12 +73,19 @@ std::vector<std::string> signalNames(const std::string& path);
 /*! \brief Loads the first signal called `name`. */
 bool load(const std::string& path, const std::string& name, Signal& out);
 
+/*! \brief Loads the signal at `index`, in the order of signalNames(). Names can repeat: the
+           Flipper's universal remotes have one "Power" per brand in the same file. */
+bool loadAt(const std::string& path, size_t index, Signal& out);
+
 /*! \brief Adds a signal at the end of a profile.
     \param comment optional "# ..." line written right before the signal */
 bool append(const std::string& path, const Signal& signal, const std::string& comment = std::string());
 
 /*! \brief Removes the first signal called `name` (the file is rewritten). */
 bool remove(const std::string& path, const std::string& name);
+
+/*! \brief Removes the signal at `index`, in the order of signalNames(). */
+bool removeAt(const std::string& path, size_t index);
 
 };  // namespace IrFile
 

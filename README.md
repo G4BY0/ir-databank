@@ -74,6 +74,8 @@ It started in 2023 as our final-year electronics project in high school (6th yea
 | 🗂️ **Profiles & sub-profiles** | device → buttons, one file per device, in as many folders as you like |
 | ⌨️ **On-screen keyboard** | name everything with the D-pad, powered by [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard) |
 | 📤 **Send** | pick a profile, pick a button, fire. The list stays open for repeated presses |
+| 📺 **Universal off** | pick a folder (say, `TVs/`) and it fires every power-off code in it, one after another, until your TV reacts |
+| ⚡ **Fast lists** | hold ▲ or ▼ to jump a page at a time, handy with hundreds of remotes |
 | 🔋 **Rechargeable** | 1S LiPo with a USB-C charger and a battery indicator read from the real voltage |
 | 💤 **Shutdown & reset** | SHUTDOWN from the menu, hold BACK 5 s to restart |
 | ❓ **Built-in help** | HELP shows a QR code that opens the [user guide](docs/user-guide.md) on your phone |
@@ -193,11 +195,12 @@ PlatformIO + Arduino on the ESP32, with FreeRTOS tasks for the user interface, t
 | `Tools/UserInterface` | status bar (battery) |
 | `Storage/IrFile` | reads and writes Flipper `.ir` files as a stream, so huge raw signals fit |
 | `Infrared` | capture with IRremoteESP8266, and the encoders for every Flipper protocol |
+| `Universal` | universal off: walks a folder and sends each power-off code once |
 | `Modes/*` | HELP (QR), DIAGNOSTICS, shutdown |
 
 Resource usage on a NodeMCU-32S: **RAM 8.5 %** · **Flash 45 %**.
 
-**Tests:** `firmware/test/host` runs the `.ir` reader/writer and the protocol encoders on a PC, with a fake SD card. The encoders are checked against well-known codes (LG `0x20DF10EF`, Samsung `0xE0E040BF`, Sony `0xA90`, Panasonic `0x40040100BCBD`). CI runs them on every pull request:
+**Tests:** `firmware/test/host` runs the `.ir` reader/writer, the protocol encoders, universal off and the list navigation on a PC, with a fake SD card. The encoders are checked against well-known codes (LG `0x20DF10EF`, Samsung `0xE0E040BF`, Sony `0xA90`, Panasonic `0x40040100BCBD`). CI runs them on every pull request:
 
 ```bash
 bash firmware/test/host/run.sh
@@ -229,12 +232,12 @@ Every push builds the firmware on GitHub Actions. Pushing a `v*` tag attaches th
 
 | Button | In lists | In the keyboard |
 |---|---|---|
-| ▲ ▼ | move | move |
+| ▲ ▼ | move · hold to jump a page | move |
 | ◀ ▶ | back / select | move |
 | ENTER (center) | select | press the highlighted key (`snd` saves, `del` erases) |
 | BACK | back | cancel |
 
-Main menu: **PROFILES** (send) · **EDIT** (add / delete) · **HELP** · **SHUTDOWN** · **DIAGNOSTICS**
+Main menu: **PROFILES** (send) · **EDIT** (add / delete) · **UNIVERSAL OFF** · **HELP** · **SHUTDOWN** · **DIAGNOSTICS**
 
 <div align="center">
 <img src="docs/img/screens.jpg" alt="Real screens: main menu, profile list, waiting for a signal and the on-screen keyboard" width="80%">
@@ -298,7 +301,7 @@ ir-databank/
 - [ ] Test v2 on the remote and release v2.0.0
 - [x] **PCB rev B:** fab-ready, receiver on GPIO 15, resistors for the IR LED, battery sensed from the battery itself
 - [ ] Order rev B from a fab and build one
-- [ ] Universal "TV off" mode: fire every power code in a folder, one after another
+- [x] Universal off: fire every power-off code in a folder, one after another
 - [ ] microSD socket on the board instead of the module
 - [ ] More range: 2–3 IR LEDs driven by a MOSFET
 - [ ] Flash from the browser (ESP Web Tools)

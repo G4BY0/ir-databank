@@ -110,6 +110,10 @@ namespace Interface {
   /*! \brief    Interfaz del modo "Eliminar SubPerfil (Pre-Alpha)" a la salida del display
   */
   void deleteSubProfile(std::string profileSelected = std::string(""));
+
+  /*! \brief Universal off: the user picks a folder and the remote sends the power-off code of
+      every profile in it (and its sub-folders), until a button stops it. */
+  void universalOff(void);
   
   /*! \brief    Interfaz del modo "Esperando Infrarrojo" 
       \return   'true' Si cumplió correctamente.

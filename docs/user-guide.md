@@ -9,6 +9,7 @@ How to use IR Databank, from the first boot to your first saved remote. This is 
 - [Main menu](#main-menu)
 - [Save a button from a remote](#save-a-button-from-a-remote)
 - [Send a saved button](#send-a-saved-button)
+- [Universal off](#universal-off)
 - [Load remotes from Flipper-IRDB](#load-remotes-from-flipper-irdb)
 - [Delete](#delete)
 - [The on-screen keyboard](#the-on-screen-keyboard)
@@ -36,7 +37,7 @@ A **profile** is a device (`TV`, `Air`, `Projector`) and a **sub-profile** is on
 
 | Button | In menus and lists | In the keyboard |
 |---|---|---|
-| ▲ ▼ | move the cursor | move |
+| ▲ ▼ | move the cursor · **hold to jump a page at a time** | move |
 | ▶ or ENTER | select | ▶ moves · ENTER presses the key |
 | ◀ or BACK | go back (one folder up in the profile list) | ◀ moves · BACK cancels |
 
@@ -50,6 +51,7 @@ Long lists are split into pages; the counter at the bottom right shows the page.
 |---|---|
 | **PROFILES** | browse what you saved and send it |
 | **EDIT** | add or delete profiles and sub-profiles |
+| **UNIVERSAL OFF** | turns off any device: sends every power-off code in a folder, one after another |
 | **HELP** | QR code to this guide |
 | **SHUTDOWN** | turns the screen and the card off; press any button to wake it up |
 | **DIAGNOSTICS** | services, free storage, CPU speed and firmware version |
@@ -70,6 +72,20 @@ Repeat step 2 to 4 for every button you want. To cancel while it's waiting for t
 3. The list stays open, so you can press ENTER again (to turn the volume up several steps, for example). **BACK** returns to the folder you were in.
 
 Aim the front of the remote at the device, as you would with the original.
+
+## Universal off
+
+For when you don't know which remote a TV uses, or just want to turn it off. With [Flipper-IRDB](#load-remotes-from-flipper-irdb) on the card:
+
+1. `UNIVERSAL OFF`, open folders until you reach the one you want (for example `TVs/`) and choose **[ALL HERE]**. It includes every sub-folder.
+2. Aim at the device and press **ENTER**.
+3. It sends the power-off code of each remote, one after another, and shows how many it sent. **Press any button as soon as the device turns off.**
+
+Good to know:
+
+- If a remote has a code that only turns off (`Power_off`, `Off`), it uses that one. If it only has a power toggle, it sends the toggle, and a device that was already off could turn on.
+- Codes that are the same are sent only once, so it goes faster than it looks. A folder with hundreds of remotes can still take a few minutes.
+- Doesn't react? Its code may not be in that folder, or it uses a protocol IR Databank can't send yet.
 
 ## Load remotes from Flipper-IRDB
 

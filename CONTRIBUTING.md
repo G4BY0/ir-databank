@@ -25,7 +25,7 @@ Use the **Feature idea** form. For big changes (a new mode, a board revision, a 
 ### Firmware
 
 - Build: `cd firmware && pio run` ([PlatformIO](https://platformio.org/)).
-- Host tests for the `.ir` storage and the IR encoders: `bash firmware/test/host/run.sh` (needs `g++`; CI runs them on every pull request).
+- Host tests for the `.ir` storage and the IR encoders: `bash firmware/test/host/run.sh` (needs `g++`: Linux, macOS or WSL on Windows; CI runs them on every pull request).
 - New code and comments in English, in the style of the file you're touching.
 - If you change what goes on the microSD card, update [docs/sd-card.md](docs/sd-card.md).
 

@@ -13,9 +13,10 @@ void MODE::hub(void){
   switch ( Interface::hub() ){
     case 0:     profiles();        break; //Manejo de Perfiles y Subperfiles Almacenados
     case 1:     edit();            break; // Modo para administrar los perfiles y subperfiles
-    case 2:     help();            break; // Modo Entorno de Ayuda al usuario
-    case 3:     ShutDown_now();    break; // Modo Apagado
-    case 4:     showDiagnostics(); break; // Modo Diagnosticos
+    case 2:     Interface::universalOff(); break; // Apagar cualquier aparato de una carpeta
+    case 3:     help();            break; // Modo Entorno de Ayuda al usuario
+    case 4:     ShutDown_now();    break; // Modo Apagado
+    case 5:     showDiagnostics(); break; // Modo Diagnosticos
   }
 }
 

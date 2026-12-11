@@ -49,6 +49,8 @@ data: 3400 1700 450 1300 450 450 450 1300 …
 | `type: parsed` | the signal is described by `protocol`, `address` and `command` (bytes in little-endian order) |
 | `type: raw` | the signal is a list of `data` timings in microseconds: mark, space, mark… sent at `frequency` Hz |
 
+Names can repeat inside a file: the Flipper's universal remotes have one `Power` per brand. IR Databank tells them apart by their position.
+
 **What IR Databank writes.** Everything it learns is saved as `raw`, with a comment saying what IRremoteESP8266 recognized (`# learned: NEC 0x20DF10EF, 32 bits`). Raw works for every remote, even the ones no library knows, and it survives reboots.
 
 **What it can send.** `raw`, and `parsed` signals with these protocols, rebuilt with the same bit layouts and timings the Flipper uses:

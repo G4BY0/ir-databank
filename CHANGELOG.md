@@ -14,6 +14,11 @@ Not tested on the remote yet: it builds, and the storage and the encoders pass t
 - Parsed signals are rebuilt with the Flipper's bit layouts and timings: NEC, NECext, NEC42, NEC42ext, Samsung32, SIRC, SIRC15, SIRC20, Kaseikyo, RCA, Pioneer, RC5, RC5X and RC6 (with the toggle bit), plus raw
 - Protocols it can't send show a message instead of sending something wrong
 
+### Universal off
+- New menu option: pick a folder (its sub-folders count too) and it sends the power-off code of every profile, one after another, until a button stops it
+- Prefers codes that only turn off; falls back to the power toggle; never sends a power-on code
+- Each different code goes out once, even when two files hold separate captures of it
+
 ### Fixed (known issues of v1.0)
 - Adding a sub-profile wiped the profile's other sub-profiles (`FILE_WRITE` truncates on the ESP32)
 - DELETE SUBPROFILE didn't delete anything
@@ -25,15 +30,18 @@ Not tested on the remote yet: it builds, and the storage and the encoders pass t
 - *Free storage* showed the number of digits; now it's in MB
 - Creating a profile with an existing name wiped it; now it's refused
 - Opening a profile with no sub-profiles restarted the remote
+- Holding a select button a bit too long was read again by the next screen: it could cancel a capture on its own
+- Files with repeated names (the Flipper's universal remotes) always loaded and deleted the first one
 
 ### Changed
+- Hold ▲ or ▼ in a list to jump a page at a time, up to either end
 - Deleting asks for confirmation (defaults to *Cancel*)
 - BACK in the profile browser goes up one folder; after sending, BACK returns to the same folder
 - The on-screen keyboard is now the [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard) library
 - The status bar refreshes every 250 ms instead of every 1 ms, which kept the I²C bus busy
 - DIAGNOSTICS shows the firmware version
 - Libraries updated to their current versions
-- Host tests for the storage and the encoders, run by CI on every pull request
+- Host tests for the storage, the encoders, universal off and the list navigation, run by CI on every pull request
 - Credits: Gabriel Guereta Tadei, Melvin Schwartzbart and Joaquín Torres, by name
 - CONTRIBUTING.md, issue forms and a pull request template
 

@@ -8,6 +8,8 @@
  * * * * * * * * * * * * * * * * * * * * * * * *
 ***********************************************/
 #include "Interface.h"
+#include "Tools/ListNav.h"
+#include "Universal.h"
 
 //Objeto para el manejo de la pantalla a utilizar (tecnologia OLED con driver SH1106G)
 Adafruit_SH1106G display = Adafruit_SH1106G(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET); 
@@ -65,6 +67,7 @@ uint8_t Interface::hub(void){
   PROGMEM std::vector<std::string> strings  = { 
     "PROFILES", 
     "EDIT",
+    "UNIVERSAL OFF",
     "HELP", 
     "SHUTDOWN",
     "DIAGNOSTICS" 
@@ -85,6 +88,12 @@ bool anyButton(void){
   return buttonState(PIN::Buttons::BACK)  || buttonState(PIN::Buttons::UP)    ||
          buttonState(PIN::Buttons::DOWN)  || buttonState(PIN::Buttons::LEFT)  ||
          buttonState(PIN::Buttons::RIGHT) || buttonState(PIN::Buttons::ENTER);
+}
+
+// The next screen must not see the press that closed this one
+void releaseAll(void){
+  while(anyButton()) delay(10);
+  delay(ListNav::kDebounceMs);
 }
 
 int16_t centered(const char* text){
@@ -109,7 +118,7 @@ void notice(const char* line1, const char* line2 = ""){
 
   while( anyButton()) delay(10);   // let go of the key that brought us here
   while(!anyButton()) delay(10);
-  delay(DEBOUNCE_TIME);
+  releaseAll();
 }
 
 // One centered line that stays while something runs
@@ -182,6 +191,80 @@ std::string pickProfile(std::string& folder){
   }
 }
 
+// Lets the user choose a folder under /infrared: "[ALL HERE]" takes the one on screen, a
+// sub-folder opens it and BACK goes up. Returns false if the user backed out.
+bool pickFolder(std::string& folder){
+  while(true){
+    std::vector<std::string> labels = { "[ALL HERE]" };
+    std::vector<std::string> folders;
+    const auto entries = IrFile::list(folder);
+    for(const auto& entry : entries){
+      if(!entry.isFolder) continue;
+      labels.push_back(entry.name + "/");
+      folders.push_back(entry.name);
+    }
+    if(entries.empty()){
+      if(folder == IrFile::kRoot){
+        Interface::EmergencyCalls::nonProfiles();
+        return false;
+      }
+      notice("Empty folder");
+      folder = parentOf(folder);
+      continue;
+    }
+
+    Cursor cursor( labels , display );
+    const int32_t selected = cursor.getSelectedOption_number();
+    if(selected == 0) return true;
+    if(selected > 0){
+      folder += "/" + folders[selected - 1];
+      continue;
+    }
+    if(folder == IrFile::kRoot) return false;   // BACK
+    folder = parentOf(folder);
+  }
+}
+
+// Three lines below the status bar, which keeps showing the battery
+void drawBelowBar(const char* line1, const char* line2, const char* line3){
+  xSemaphoreTake( semaphoreDisplay , portMAX_DELAY );
+  display.fillRect(0, 10, SCREEN_WIDTH, SCREEN_HEIGHT - 10, SH110X_BLACK);
+  display.setTextSize(1);
+  display.setTextColor(SH110X_WHITE);
+  display.setCursor(centered(line1), 14);
+  display.print(line1);
+  display.setCursor(centered(line2), 30);
+  display.print(line2);
+  display.setCursor(centered(line3), 50);
+  display.print(line3);
+  display.display();
+  xSemaphoreGive( semaphoreDisplay );
+}
+
+// Returns false if the user backs out
+bool askToStart(void){
+  drawBelowBar("Aim at the device", "ENTER: start", "BACK: cancel");
+  releaseAll();
+  while(true){
+    const bool start  = buttonState(PIN::Buttons::ENTER) || buttonState(PIN::Buttons::RIGHT);
+    const bool cancel = buttonState(PIN::Buttons::BACK)  || buttonState(PIN::Buttons::LEFT);
+    if(start || cancel){
+      releaseAll();
+      return start;
+    }
+    delay(10);
+  }
+}
+
+// "/infrared/TVs/LG/LG_OLED.ir" -> "LG_OLED", cut to one line
+std::string shortName(const std::string& path){
+  std::string name = path.substr(path.find_last_of('/') + 1);
+  const size_t dot = name.rfind(IrFile::kExtension);
+  if(dot != std::string::npos) name.resize(dot);
+  if(name.size() > 21U) name = name.substr(0, 19U) + "..";
+  return name;
+}
+
 }  // namespace
 
 void Interface::profiles(void){
@@ -250,10 +333,10 @@ void Interface::subProfiles(const std::string& path){
 
   // The list stays open: ENTER sends again (volume +, +, +...), BACK leaves
   Cursor cursor( names , display );
-  for(const char* selected = cursor.getSelectedOption() ; selected != nullptr ; selected = cursor.getSelectedOption()){
+  for(int32_t selected = cursor.getSelectedOption_number() ; selected >= 0 ; selected = cursor.getSelectedOption_number()){
 
     IrFile::Signal signal;
-    if( !IrFile::load(path, selected, signal) ){
+    if( !IrFile::loadAt(path, selected, signal) ){
       notice("Can't read", "that signal");
       continue;
     }
@@ -306,13 +389,33 @@ void Interface::deleteSubProfile(std::string path){
   }
 
   Cursor cursor( names , display );
-  const char* selected = cursor.getSelectedOption();
-  if( selected == nullptr ) return;
-  const std::string name = selected;
+  const int32_t selected = cursor.getSelectedOption_number();
+  if( selected < 0 ) return;
 
   if( !confirmDelete() ) return;
-  if( !IrFile::remove(path, name) )
+  if( !IrFile::removeAt(path, selected) )
     Interface::EmergencyCalls::noSubProfileDeleted();
+
+}
+
+void Interface::universalOff(void){
+
+  std::string folder = IrFile::kRoot;
+  if( !pickFolder(folder) || !askToStart() ) return;
+
+  Universal::Progress progress;
+  const bool finished = Universal::turnOff(folder, [](const std::string& path, const Universal::Progress& soFar){
+    if( anyButton() ) return false;
+    char sent[24];
+    snprintf(sent, sizeof(sent), "%lu codes sent", static_cast<unsigned long>(soFar.sent));
+    drawBelowBar(sent, shortName(path).c_str(), "Any button: stop");
+    return true;
+  }, progress);
+  releaseAll();
+
+  char summary[24];
+  snprintf(summary, sizeof(summary), "%lu codes sent", static_cast<unsigned long>(progress.sent));
+  notice(finished ? "Done" : "Stopped", summary);
 
 }
 
