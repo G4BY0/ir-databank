@@ -30,10 +30,12 @@ jobs:
           - os: ubuntu-latest    # PowerShell 7, the one for macOS and Linux
             shell: pwsh
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}   # a step's own "shell" can't use the matrix
     steps:
       - uses: actions/checkout@v4
       - name: Run
-        shell: ${{ matrix.shell }}
         run: ./tools/test/load-irdb.test.ps1
 
   firmware:
