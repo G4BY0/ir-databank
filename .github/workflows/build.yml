@@ -11,6 +11,33 @@ permissions:
   contents: write
 
 jobs:
+  host-tests:
+    name: Host tests (storage + IR encoders)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run
+        run: bash firmware/test/host/run.sh
+
+  sd-loader-tests:
+    name: SD loader (${{ matrix.shell }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest   # Windows PowerShell 5.1, the one that comes with Windows
+            shell: powershell
+          - os: ubuntu-latest    # PowerShell 7, the one for macOS and Linux
+            shell: pwsh
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}   # a step's own "shell" can't use the matrix
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        run: ./tools/test/load-irdb.test.ps1
+
   firmware:
     name: Firmware (nodemcu-32s)
     runs-on: ubuntu-latest
@@ -64,7 +91,9 @@ jobs:
         with:
           files: |
             dist/*.bin
+            tools/load-irdb.ps1
             hardware/pcb-rev-b/fabrication/ir-databank-rev-b-gerbers.zip
             hardware/pcb-rev-b/schematic.pdf
             hardware/enclosure/*.stl
+          prerelease: ${{ contains(github.ref_name, '-') }}   # v2.0.0-beta.1 doesn't replace the latest one
           generate_release_notes: true

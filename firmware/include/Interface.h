@@ -28,10 +28,10 @@
 #include "PIN.h"
 #include "System.h"
 #include "Tools/Cursor.h"
-#include "Tools/Writter.h"
+#include "Tools/TextInput.h"
 #include "Tools/Book.h"
 #include "Infrared.h"
-#include "Storage/Profiles.h"
+#include "Storage/IrFile.h"
 
 
 //Objeto para el manejo de la pantalla a utilizar (tecnologia OLED con driver SH1106G)
@@ -100,7 +100,7 @@ namespace Interface {
   /*! \brief    Interfaz del modo "sub-profiles" a la salida del display
       \param    profileName_ Nombre del perfil (tipo String)
   */
-  void subProfiles(const char *profileName_);
+  void subProfiles(const std::string& path);
 
   
   /*! \brief    Interfaz del modo "Crear SubPerfil (Pre-Alpha)" almacenados" a la salida del display
@@ -110,6 +110,10 @@ namespace Interface {
   /*! \brief    Interfaz del modo "Eliminar SubPerfil (Pre-Alpha)" a la salida del display
   */
   void deleteSubProfile(std::string profileSelected = std::string(""));
+
+  /*! \brief Universal off: the user picks a folder and the remote sends the power-off code of
+      every profile in it (and its sub-folders), until a button stops it. */
+  void universalOff(void);
   
   /*! \brief    Interfaz del modo "Esperando Infrarrojo" 
       \return   'true' Si cumplió correctamente.

@@ -27,7 +27,7 @@ void UI_t::batteryPercentage(char* buffer){
   swprintf(buffer, sizeof(buffer) / sizeof(wchar_t), L"%ld", battery_percentage_wstr);
   */
 
-  sprintf(buffer, "%ld%%" ,map(analogRead(PIN::Energy::BATTERY), 0 , 4095 , 0 , 100 ));
+  sprintf(buffer, "%u%%" , static_cast<unsigned>(batteryPercent()));
   
 
 }
@@ -36,7 +36,7 @@ void UI_t::graphic(void){
 
   xSemaphoreTake( semaphoreDisplay , portMAX_DELAY ); // Bloquear el semáforo
   display.setTextColor(SH110X_BLACK);
-  display.drawRect(0,0,128,8,SH110X_BLACK);
+  display.fillRect(0,0,128,8,SH110X_BLACK); // clear the status bar before drawing it again
 
   display.setCursor(0,0);
   display.setTextColor(SH110X_WHITE);
@@ -139,7 +139,7 @@ void UI_async(void* nonParameters){
       UI.graphic();
     
     // Pausar la tarea durante un breve periodo de tiempo
-    vTaskDelay(pdMS_TO_TICKS(1U));
+    vTaskDelay(pdMS_TO_TICKS(250U)); // a 1 ms loop kept the I2C bus busy pushing frames
   }
   vTaskDelete(NULL);
 }
@@ -155,3 +155,24 @@ UI_t::UI_t(void){ }
 UI_t::~UI_t(void){ }
 
 UI_t UI;
+uint8_t batteryPercent(void){
+  // GPIO 2 turns the divider on (UI_async keeps it on). R1 = R2 = 10 kΩ, so the pin sees half
+  uint32_t millivolts = 0U;
+  for(uint8_t i = 0U; i < 8U; i++) millivolts += analogReadMilliVolts(PIN::Energy::BATTERY);
+  millivolts = millivolts / 8U * 2U;
+
+  // 1S LiPo: resting voltage -> approximate charge
+  static const uint16_t curve[][2] = {
+    {4200, 100}, {4100, 90}, {4000, 80}, {3900, 65}, {3800, 50},
+    {3700, 35},  {3600, 20}, {3500, 10}, {3400, 5},  {3300, 0}
+  };
+  if(millivolts >= curve[0][0]) return 100U;
+  for(size_t i = 1U; i < sizeof(curve) / sizeof(curve[0]); i++){
+    if(millivolts >= curve[i][0]){
+      const uint32_t span_mv = curve[i - 1U][0] - curve[i][0];
+      const uint32_t span_pc = curve[i - 1U][1] - curve[i][1];
+      return static_cast<uint8_t>(curve[i][1] + (millivolts - curve[i][0]) * span_pc / span_mv);
+    }
+  }
+  return 0U;
+}

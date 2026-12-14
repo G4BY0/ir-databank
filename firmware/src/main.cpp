@@ -59,7 +59,7 @@ void setup(){
     buttonsBegin();     Serial.println(F("Botonera Inicializada."));
 
     // Inicializacion del sistema de almacenamiento
-    SDBegin();          Serial.println(F("Almacenamiento Inicializado."));
+    IrFile::begin();    Serial.println(F("Almacenamiento Inicializado."));
 
     // Inicializacion del sistema del infrarrojo
     infraredBegin();    Serial.println(F("Infrared Inicializado."));
