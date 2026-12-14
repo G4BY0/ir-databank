@@ -27,6 +27,7 @@ By [Gabriel Guereta Tadei](https://github.com/G4BY0), [Melvin Schwartzbart](http
 ## Contents
 
 - [The project](#the-project)
+- [Versions](#versions)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Hardware](#hardware)
@@ -64,6 +65,16 @@ It started in 2023 as our final-year electronics project in high school (6th yea
   </tr>
 </table>
 
+## Versions
+
+| | **v1.0 · the original** | **v2 · on steroids** |
+|---|---|---|
+| **Status** | ✅ Works. It's the one we presented in 2023, the one in the photos and the GIF | 🧪 Beta. It builds and passes its tests on a PC, but **it hasn't run on a real remote yet** |
+| **Signals** | its own `.db` files | Flipper Zero `.ir` files: the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) work as they are |
+| **Extras** | — | universal off, folders, fast lists, a script that fills the card, and fixes for v1.0's known issues |
+| **Board** | [rev A](hardware/pcb), etched at home | [rev B](hardware/pcb-rev-b), ready to order. Rev A has the same pins |
+| **Get it** | [v1.0.0](https://github.com/G4BY0/ir-databank/releases/tag/v1.0.0) · branch [`main`](https://github.com/G4BY0/ir-databank/tree/main) | [v2.0.0-beta.1](https://github.com/G4BY0/ir-databank/releases/tag/v2.0.0-beta.1) · branch [`v2`](https://github.com/G4BY0/ir-databank/tree/v2) |
+
 ## Features
 
 | | |
@@ -84,17 +95,18 @@ flowchart LR
     REMOTE([📺 original remote]) -- IR 38 kHz --> RX[VS1838B<br/>receiver]
     RX --> ESP
     subgraph ESP [ESP32]
-        UI[menus · cursor<br/>on-screen keyboard]
         IR[Infrared<br/>IRremoteESP8266]
+        UI[menus · cursor<br/>on-screen keyboard]
         BANK[Profiles<br/>SD storage]
     end
+    IR --> TX[IR LED<br/>+ 2N3904] -- IR --> DEVICE([❄️ device])
     BTN[[6 buttons]] --> UI
     UI --> OLED[[128×64 OLED]]
     BANK <--> SD[(microSD)]
-    IR --> TX[IR LED<br/>+ 2N3904] -- IR --> DEVICE([❄️ device])
 ```
 
 **Learn:** `EDIT → ADD SUBPROFILE` → choose the profile → point the original remote at the receiver and press the button → type a name → it's saved to the card.
+
 **Send:** `PROFILES` → choose the profile → choose the button → the IR LED fires it.
 
 ## Hardware
@@ -259,7 +271,7 @@ v1.0 is the version we presented in 2023, published unchanged except for the [cl
 - Menu text can overlap while the cursor moves, and the page counter can show things like `2/1`.
 - *Free storage* in DIAGNOSTICS shows the number of digits, not bytes.
 
-The hardware issues of rev A are fixed in [rev B](#rev-a-vs-rev-b). **v2** fixes the storage issues by moving to the Flipper Zero `.ir` format: see the [roadmap](#roadmap).
+The hardware issues of rev A are fixed in [rev B](#rev-a-vs-rev-b). The firmware ones are fixed in **v2**, which is in beta until it runs on a real remote: see [versions](#versions).
 
 ## Repository layout
 
@@ -283,7 +295,7 @@ ir-databank/
 
 ## Roadmap
 
-- [ ] **v2 firmware:** signals stored in the Flipper Zero `.ir` text format, so raw signals survive, files are readable on a PC, and the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (public domain) work out of the box. Fixes the storage bugs and the battery reading.
+- [ ] **v2 firmware**, [in beta](#versions) until it's tested on the remote: signals stored in the Flipper Zero `.ir` text format, so raw signals survive, files are readable on a PC, and the thousands of remotes in [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (public domain) work out of the box. Fixes the storage bugs and the battery reading.
 - [ ] Use [oled-virtual-keyboard](https://github.com/G4BY0/oled-virtual-keyboard), the library that grew out of this project's keyboard.
 - [x] **PCB rev B:** fab-ready, receiver on GPIO 15, resistors for the IR LED, battery sensed from the battery itself
 - [ ] Order rev B from a fab and build one
@@ -303,6 +315,8 @@ We designed and built it together in 2023, in our last year of high school:
 - **Joaquín Torres** · [@joaquintorress](https://github.com/joaquintorress)
 
 Built on [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266), [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library) and [SH110X](https://github.com/adafruit/Adafruit_SH110x), [QRCode](https://github.com/ricmoo/QRCode) by Richard Moore, [IniFile](https://github.com/stevemarple/IniFile), [NTPClient](https://github.com/arduino-libraries/NTPClient) and [ESP32Time](https://github.com/fbiego/ESP32Time). The on-screen keyboard started from [Mebowfen's](https://github.com/mebowfen/mebowfen_arduino_creations) OLED keyboard. Each library keeps its own license.
+
+In the KiCad projects, the ESP32 DevKit symbol and footprint and the ESP32 and OLED 3D models come from [SnapEDA](https://www.snapeda.com), under [CC BY-SA 4.0 with its Design Exception](https://support.snapmagic.com/en/articles/2957814-what-is-the-license-for-symbols-and-footprints). The OLED footprint and the microSD module's 3D model were also made by other people. Our MIT license doesn't cover those files.
 
 ---
 
